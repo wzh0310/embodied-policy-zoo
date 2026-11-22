@@ -1,0 +1,53 @@
+{
+  "dataset": "offline_pushcube_mixed_quality",
+  "observation": {
+    "images": "uint8 84x84x3 top_cam proxy, normalize /255 on load; expert downsampled from 224x224",
+    "states": "float32 13-d"
+  },
+  "action": {
+    "raw": "4-d [dx,dy,dz,gripper]",
+    "normalized": "[-1,1] via 2*(a-low)/(high-low)-1",
+    "low": [
+      -0.019999999552965164,
+      -0.019999999552965164,
+      -0.019999999552965164,
+      0.0
+    ],
+    "high": [
+      0.019999999552965164,
+      0.019999999552965164,
+      0.019999999552965164,
+      1.0
+    ]
+  },
+  "reward_policy": {
+    "expert": "approx recomputed from cube-to-target distance potential",
+    "medium/random": "environment native dense+sparse reward"
+  },
+  "groups": {
+    "expert": {
+      "n_trajectories": 50,
+      "n_steps": 2082,
+      "source": "raw_demos_v3b.npz (224->84 downsampled)",
+      "reward_kind": "recomputed_from_state (approx)",
+      "mean_reward": 0.1367,
+      "total_reward": 284.6423
+    },
+    "medium": {
+      "n_trajectories": 100,
+      "n_steps": 3945,
+      "source": "medium_ppo_rollouts.npz",
+      "reward_kind": "environment_native",
+      "mean_reward": 0.1086,
+      "total_reward": 428.5285
+    },
+    "random": {
+      "n_trajectories": 50,
+      "n_steps": 2500,
+      "source": "random_ppo_rollouts.npz",
+      "reward_kind": "environment_native",
+      "mean_reward": -0.0626,
+      "total_reward": -156.4765
+    }
+  }
+}
