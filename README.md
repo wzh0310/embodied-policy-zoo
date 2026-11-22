@@ -1,13 +1,15 @@
 # embodied-policy-zoo
 
-> 面向桌面操作的具身模仿学习算法仓库：以 Franka Panda 推立方体为任务，
-> 用 LeRobot 0.7.0 的 ACT 策略做训练、量化评估与算法对比。
+> 面向桌面操作的具身策略算法仓库：以 Franka Panda 推立方体为任务，
+> 覆盖**模仿学习（ACT/BC）**与**在线强化学习（状态 PPO / 视觉 PPO）**两条主线，
+> 做训练、量化评估、泛化测试与横向对比。
 
 本仓库是 `embodied-policy-zoo` 系列的**纯策略（算法）仓库**：消费兄弟仓库
-[`mujoco-studio-lab`](https://github.com/wzh0310/mujoco-studio-lab) 导出的专家演示数据，
-聚焦「给定数据集与环境，如何训练、评估、对比模仿学习策略」。仿真场景、Gym 环境、
+[`mujoco-studio-lab`](https://github.com/wzh0310/mujoco-studio-lab) 导出的环境、专家演示数据，
+聚焦「给定数据集与环境，如何训练、评估、对比不同范式的策略」。仿真场景、Gym 环境、
 数据生成均不在本仓库，通过 `STUDIO_LAB_ROOT` 引用。**全程使用末端笛卡尔增量控制，
-不涉及底层关节力矩控制。**
+不涉及底层关节力矩控制。** 目前策略库已同时具备模仿学习与在线 RL 两大核心能力，
+里程碑标记见 `v0.2.0-rl-ready`。
 
 ---
 
@@ -19,7 +21,7 @@
 - [4. 环境依赖与快速上手](#4-环境依赖与快速上手)
 - [5. 实验结果](#5-实验结果)
 - [6. 效果演示](#6-效果演示)
-- [7. RL 基座与随机基线](#7-rl-基座与随机基线)
+- [7. 在线强化学习](#7-在线强化学习)
 - [8. 后续规划](#8-后续规划)
 - [附录：仓库结构与文档索引](#附录仓库结构与文档索引)
 
@@ -106,11 +108,11 @@ Franka Panda 机械臂将桌面上的立方体推入红色目标圆盘区域。�
 
 ```
 embodied-policy-zoo/
-├── algos/            # 算法实现：ppo（状态/视觉）、后续 dt/iql
-├── configs/          # 所有训练配置（ACT/BC、消融分组，YAML 用路径占位符）
-├── utils/            # 评估 / 录屏 / 日志工具
+├── algos/ppo/        # 在线 RL：train_state/rgb/vision_ppo + 增强/奖励 wrapper
+├── configs/          # 训练配置 + generalization_scenes.json（50 个统一泛化场景）
+├── utils/            # 评估 / 录屏 / 日志工具（含 evaluate_vision.py）
 ├── envs/             # 环境适配层（对接 mujoco-studio-lab 的 pushcube-envs 包）
-├── scripts/          # 训练 / 评估 / 消融 / 绘图 / 演示录制（含 run.py 一键入口）
+├── scripts/          # 训练 / 评估 / 泛化 / 消融 / 绘图 / 演示录制（含 run.py 一键入口）
 ├── results/          # 实验图表、量化表格、日志
 ├── assets/           # 演示视频、结果截图
 ├── docs/             # 深度技术文档
@@ -236,57 +238,123 @@ BC@4000=42% 与主评估交叉验证一致。
 
 ---
 
-## 7. RL 基座与随机基线
+## 7. 在线强化学习
 
-在模仿学习主线之外，搭建了基于 Stable-Baselines3 的在线 RL 训练基座，验证标准化环境
-`PushCube-v0` 与 SB3 的兼容性（`docs/SB3_SETUP_REPORT.md`）：
+在模仿学习主线之外，本仓库构建了基于 **Stable-Baselines3** 的在线 RL 完整能力，
+覆盖状态输入与视觉输入两条路线，与 ACT/BC 共享同一环境、动作空间与评估口径。
+完整命令、超参与工程约束见 [`docs/RL_USAGE_GUIDE.md`](docs/RL_USAGE_GUIDE.md)。
 
-- **向量化适配**：`SubprocVecEnv` 封装 4 个并行环境，观测 `(4,13)`、奖励 `(4,)`、终止
-  `(4,)` 完全符合 SB3 预期。
-- **采样加速**：含 RGB 渲染场景 4 并行达 **2.99x**（24.3 vs 8.1 trans/s），低维状态场景
-  **2.12x**。
-- **随机基线**（10 回合）：平均奖励 **-3.1491 ± 0.0834**，成功率 **0%**，平均步数 50。
-- **离屏渲染**：`MUJOCO_GL=egl` 下 RGB 图像正常生成，容器无需显示窗口。
+### 7.1 算法原理
 
-测试脚本 `scripts/verify_sb3_env.py`，数据见 `results/metrics/RANDOM_POLICY_BASELINE.json`。
+PPO 通过**裁剪代理目标**限制每次策略更新的幅度，在复用同批 rollout 做多轮更新的同时
+避免策略崩溃，是在线 RL 的稳妥基线。本项目用 SB3 工业实现，核心工作在环境适配、
+观测管线、奖励设计与实验分析，而非重复实现算法。两条路线的差异：
 
-- **环境合规**：`gymnasium.utils.env_checker.check_env()` 在 `state`/`both` 两种观测模式下均通过；
-  SB3 `env_checker` 二次验证通过。详见 `docs/ENV_COMPLIANCE_REPORT.md`。
-- **最小闭环**：`PPO("MlpPolicy")` + `state` 观测交互 100 步，动作/观测/奖励格式正确、无报错
-  （`scripts/verify_sb3_ppo_closedloop.py`，数据 `results/metrics/SB3_PPO_SMOKE.json`）。
+| 维度 | 状态 PPO | 视觉 PPO |
+|---|---|---|
+| 策略网络 | `MlpPolicy` | `CnnPolicy` + `NatureCNN` |
+| 观测 | 13 维低维状态（含立方体/目标精确坐标） | 84×84 灰度 × 4 帧堆叠 = `(4,84,84)` |
+| 感知方式 | 直接读坐标，无需重建几何 | 从像素时序隐式估计相对运动 |
+| 训练量 | 12.3 万步，headless CPU 可跑 | 约 200 万步，需 GPU（CPU 6fps → GPU 209fps，35×） |
+| 峰值 rollout 成功率 | 8% | 45% |
+| 最优 checkpoint 复核 | 3%（200 回合） | **43.7%**（180 万步，300 回合） |
 
-- **状态 PPO 训练/评估**：`algos/ppo/train_state_ppo.py`（50 万步 / n_steps 2048 / lr 3e-4 /
-  ent_coef 0.01，含 checkpoint + TensorBoard）+ `utils/evaluate.py`（固定 50 回合三指标）。
-  3 万步短训验证学习信号有效：奖励 -3.15 → -1.48，rollout 成功率 0→4%
-  （`docs/STATE_PPO_TRAINING.md`）。
+**时序信息为何关键**：在固定 4 通道 CNN 输入下做独立历史帧数消融（k=1/2/4），
+泛化成功率 **8% → 14% → 20%** 单调上升——单帧灰度图不足以稳定估计相对运动，
+策略高度依赖连续帧的位移线索。详见 [`FRAME_STACK_ABLATION_REPORT.md`](docs/FRAME_STACK_ABLATION_REPORT.md)。
 
-- **训练收敛调优与视频**：基线 lr 3e-4 出现价值损失震荡，降 lr 至 1e-4 + 引导奖励后
-  rollout 成功率峰值 7%；诚实记录 90% 目标未达成的物理原因分析。新增通用录制工具
-  `utils/record_video.py`（三视角），产出 3 条成功轨迹视频（`docs/STATE_PPO_CONVERGENCE.md`）。
+### 7.2 快速上手
 
-- **视觉观测管线**：环境新增 `obs_mode='rgb'` 与两档离屏渲染（训练档 84×84 灰度几何
-  代理 **~482fps**、演示档 224×224 完整场景），CHW + [0,1] 归一化对齐 SB3 CNN；修复重置
-  图像缓存 / 随机初始状态可复现 / 动作归一化三类问题，统一四层目录结构。新增视觉训练
-  脚本 `algos/ppo/train_rgb_ppo.py` 与验证脚本 `scripts/verify_vision_pipeline.py`（9 项全
-  PASS）。详见 `docs/VISION_PIPELINE_REPORT.md`。
+```bash
+conda activate mujoco          # Python 3.12 / torch cu124 / SB3 / mujoco 4.x
+export STUDIO_LAB_ROOT=$(pwd)/../mujoco-studio-lab
 
-- **端到端视觉 PPO**：`algos/ppo/train_vision_ppo.py`（CnnPolicy + NatureCNN + 4 帧堆叠，
-  84×84 灰度输入，默认 200 万步 / lr 2e-4）。1 万步小批量验证通过，损失正常、模型可保存
-  （`docs/VISION_PPO_TRAINING.md`，数据 `results/metrics/VISION_PPO_10K_SMOKE.json`）。
+# 环境连通性自检
+python scripts/verify_sb3_env.py
+python scripts/verify_sb3_ppo_closedloop.py
+python scripts/verify_vision_pipeline.py
+```
 
----
+环境基座：标准化环境 `PushCube-v0` 与 SB3 完全兼容——`SubprocVecEnv` 4 并行采样加速
+（含 RGB 场景 **2.99×**、状态场景 **2.12×**），`env_checker` 双验证通过，
+`MUJOCO_GL=egl` headless 渲染正常。随机策略基线（10 回合）平均奖励 -3.1491、成功率 0%。
+详见 [`SB3_SETUP_REPORT.md`](docs/SB3_SETUP_REPORT.md)、[`ENV_COMPLIANCE_REPORT.md`](docs/ENV_COMPLIANCE_REPORT.md)。
 
-## 7.5 端到端视觉 PPO 全量训练
+### 7.3 训练命令
 
-- **200 万步全量训练**（GPU，约 2.7 小时）：CnnPolicy + NatureCNN + 4 帧堆叠，
-  84×84 灰度输入，每 10 万步存一次（共 20 个 checkpoint）。训练 rollout 成功率
-  末期均值 33.3%、峰值 45%，曲线单调上升无剧烈震荡（`docs/VISION_PPO_TRAINING_FULL.md`）。
-- **Checkpoint 取优**：全部 checkpoint 逐一评估，最优 **180 万步** checkpoint 随机采样
-  成功率 **43.7%（131/300）**、平均奖励 +3.68；最终模型出现末期退化（5%），印证中途取优的必要性。
-- **调优结论**：引导奖励量级过大导致 value_loss 爆炸（348~468），弃用；原始奖励 +
-  lr1e-4 + 数据增强 + clip0.15 + grad-norm0.3 为稳定配置。70% 目标未达成（实测 43.7%），
-  原因见报告，未虚报。曲线 `results/metrics/VISION_PPO_FULL_CURVE.png`。
-- 新增工具：`utils/evaluate_vision.py`（视觉策略评估）、`algos/ppo/vision_augmentation.py`（图像增强）。
+```bash
+# 状态 PPO（默认 50 万步；MlpPolicy，headless CPU）
+python algos/ppo/train_state_ppo.py
+python algos/ppo/train_state_ppo.py --total-timesteps 20000 --eval-freq 5000
+
+# 视觉 PPO（默认 200 万步；CnnPolicy + NatureCNN + 4 帧堆叠）
+python algos/ppo/train_vision_ppo.py
+python algos/ppo/train_vision_ppo.py --total-timesteps 10000   # 冒烟验证
+
+# 评估 / 录制
+python utils/evaluate_vision.py --model <model.zip> --episodes 300 --stochastic --device cuda
+python scripts/record_vision_ppo_demo.py --success-ids 5 7 --failure-ids 0 2 --device cuda
+python scripts/compose_vision_demo.py --slow-factor 4.0
+```
+
+视觉 PPO 默认超参：lr 2e-4 / n_steps 2048 / batch 256 / ent_coef 0.01 / gamma 0.99 /
+`normalize_images=False`。关键约束：环境已做 CHW + [0,1] 归一化，须关闭 SB3 自带预处理；
+必须先构造 PPO 再由 `learn` 触发 reset/render，否则 MuJoCo EGL 与 torch 初始化冲突段错误。
+训练侧 wrapper（`algos/ppo/vision_augmentation.py` 图像增强、`guided_reward.py` 两段式势能奖励）
+只在训练时启用，不污染评估确定性。
+
+### 7.4 实验结果与三维度对比
+
+统一协议下三组算法对比（口径说明：三组"最终成功率"来自不同评估协议，不宜比小数点；
+泛化成功率是唯一严格可比列）：
+
+| 算法 | 最终成功率 | 样本效率（达到 70% 成功率所需交互步数） | 随机场景泛化成功率 |
+|---|---|---|---|
+| ACT 模仿学习 | 60.0%（60 rollouts） | **未达到**，峰值 60%（约 3000 训练步） | 16.0%（8/50） |
+| 状态 PPO | 3.0%（200 回合随机采样） | **未达到**，12.3 万步交互，峰值 8% | 10.0%（5/50） |
+| 视觉 PPO | 43.7%（300 回合复核） | **未达到**，约 200 万步交互，峰值 45% | **20.0%（10/50）** |
+
+**关键事实**：70% 目标三组均**未达到**，因此"达标步数"无有限值，表中记录的是各自峰值
+与训练量，不虚构数字。结论：**ACT 分布内样本效率最高、泛化落差最大**（60%→16%，-44pp）；
+**视觉 PPO 泛化韧性最好**（绝对成功率也最高，但掉桌 13/50，动作偏激进）；
+状态 PPO 相对历史 3% 的上升来自评估口径差异，不代表泛化提升。
+详见 [`COMPARISON_REPORT.md`](docs/COMPARISON_REPORT.md)、[`GENERALIZATION_REPORT.md`](docs/GENERALIZATION_REPORT.md)。
+
+视觉 PPO 全量训练细节：200 万步（GPU 约 2.7 小时）每 10 万步存一次，末期均值 33.3%、
+峰值 45%；全部 checkpoint 逐一评估，最优 180 万步 43.7%（131/300），最终模型末期退化到 5%，
+印证中途取优的必要性。引导奖励量级过大致 value_loss 爆到 348~468 而弃用，稳定配置为
+原始奖励 + lr1e-4 + 数据增强 + clip0.15 + grad-norm0.3。详见 [`VISION_PPO_TRAINING_FULL.md`](docs/VISION_PPO_TRAINING_FULL.md)。
+
+### 7.5 演示视频与训练曲线
+
+**视觉 PPO 演示视频**（30 秒双视角，4 倍慢放，含 2 成功 + 2 失败案例）：
+
+[▶ 打开视觉 PPO 演示视频 VISION_PPO_DEMO.mp4](assets/videos/VISION_PPO_DEMO.mp4)
+
+<p align="center">
+<img src="assets/figures/vision_ppo_demo_preview.png" width="70%" alt="视觉 PPO 演示双视角预览" />
+</p>
+
+视频中左 = `global_cam` 第三人称全景，右 = `top_cam` 策略观测视角（与喂给 CNN 的画面同源），
+每帧标注 SUCCESS / FAILURE 与场景编号；成败与泛化原始数据一致，非开环回放。
+说明见 [`DEMO_AND_VISUALIZATION_REPORT.md`](docs/DEMO_AND_VISUALIZATION_REPORT.md)。
+
+**训练曲线对比图**（奖励 / 成功率随步数变化，含 70% 目标线）：
+
+<p align="center">
+<img src="assets/figures/TRAINING_CURVES_REWARD.png" width="80%" alt="训练奖励与成功率曲线" />
+</p>
+
+<p align="center">
+<img src="assets/figures/TRAINING_CURVES_SUCCESS.png" width="95%" alt="三组算法成功率曲线对比" />
+</p>
+
+### 7.6 避坑指南
+
+1. **不要一开始就上高分辨率**：先用 84×84 灰度图 + 帧堆叠跑通收敛，验证算法逻辑后再升级 224×224 RGB，高分辨率会让训练速度下降 5~10 倍。
+2. **不要用纯稀疏奖励训练视觉 RL**：纯稀疏奖励下视觉 PPO 几乎不可能收敛，必须保留稠密距离奖励做引导。
+3. **不要自己从零实现 PPO**：SB3 的实现经工业界验证，稳定性与效率远高于手写版本；核心工作是环境适配、调参与实验分析，而非重复造轮子。
+4. **注意训练算力开销**：视觉 RL 训练 CPU 占用较高，后台运行时限制线程数（如 `OMP_NUM_THREADS=4`），避免影响日常用机。
 
 ## 8. 后续规划
 
@@ -353,7 +421,13 @@ embodied-policy-zoo/
 | `docs/ENV_COMPLIANCE_REPORT.md` | 环境 API 合规校验 / SB3 二次验证 / PPO 最小闭环 |
 | `docs/STATE_PPO_TRAINING.md` | 状态 PPO 训练/评估脚本 + 学习信号快速验证 |
 | `docs/STATE_PPO_CONVERGENCE.md` | 训练收敛调优 / 90%目标分析 / 推理可视化视频 |
+| `docs/RL_USAGE_GUIDE.md` | 在线 RL 使用指南（算法原理 / 快速上手 / 训练命令 / 避坑） |
+| `docs/COMPARISON_REPORT.md` | 三维度量化对比与模仿学习 vs RL 结论分析 |
+| `docs/GENERALIZATION_REPORT.md` | 50 个统一随机场景的泛化性测试 |
+| `docs/FRAME_STACK_ABLATION_REPORT.md` | 帧堆叠时序上下文消融（k=1/2/4） |
+| `docs/DEMO_AND_VISUALIZATION_REPORT.md` | 视觉 PPO 演示视频与训练曲线说明 |
 
 ---
 
-**版本**：`v0.1.0-ppo-convergence`（PPO 收敛调优 + 通用推理视频录制工具 + 成功轨迹演示）。
+**版本**：`v0.2.0-rl-ready`（策略库里程碑：模仿学习 + 在线 RL 两大核心能力，
+含三维度对比、泛化测试、帧堆叠消融与视觉 PPO 演示素材）。
