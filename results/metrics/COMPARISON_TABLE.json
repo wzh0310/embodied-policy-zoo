@@ -1,0 +1,66 @@
+{
+  "target_success_rate": 0.7,
+  "target_reached_by_any": false,
+  "rows": [
+    {
+      "algorithm": "ACT 模仿学习",
+      "final_success_rate": {
+        "value": 0.6,
+        "n_rollouts": 60,
+        "protocol": "chunk40@4000步，3 种子组 × 每组 10 rollouts × 2 组；标准化 50 种子协议下为 50.0%"
+      },
+      "sample_efficiency": {
+        "reached_target": false,
+        "steps_to_target": null,
+        "peak_success_rate": 0.6,
+        "peak_at_gradient_steps": 3000,
+        "note": "离线演示学习，无在线交互；峰值 60% 于 ~3000 训练步"
+      },
+      "generalization_success_rate": {
+        "value": 0.16,
+        "count": 8,
+        "n": 50
+      }
+    },
+    {
+      "algorithm": "状态 PPO",
+      "final_success_rate": {
+        "value": 0.03,
+        "n_rollouts": 200,
+        "protocol": "固定位姿、每回合固定模型种子的随机采样评估（deterministic 评估为 0%%）"
+      },
+      "sample_efficiency": {
+        "reached_target": false,
+        "steps_to_target": null,
+        "peak_success_rate": 0.08,
+        "peak_at_env_steps": 122880,
+        "note": "在线交互 122880 步，rollout 峰值仅 8%"
+      },
+      "generalization_success_rate": {
+        "value": 0.1,
+        "count": 5,
+        "n": 50
+      }
+    },
+    {
+      "algorithm": "视觉 PPO",
+      "final_success_rate": {
+        "value": 0.4367,
+        "n_rollouts": 300,
+        "protocol": "最优 checkpoint（1.8M 步）300 回合随机采样复核"
+      },
+      "sample_efficiency": {
+        "reached_target": false,
+        "steps_to_target": null,
+        "peak_success_rate": 0.45,
+        "peak_at_env_steps": 2000896,
+        "note": "在线交互 2000896 步（约 2M），rollout 峰值 45%，300 回合复核 43.7%；目标 70% 未达成"
+      },
+      "generalization_success_rate": {
+        "value": 0.2,
+        "count": 10,
+        "n": 50
+      }
+    }
+  ]
+}

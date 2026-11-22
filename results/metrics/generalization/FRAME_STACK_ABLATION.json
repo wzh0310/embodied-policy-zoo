@@ -1,0 +1,1261 @@
+{
+  "experiment": "frame-stack ablation (test-time temporal context)",
+  "checkpoint": "/data/wzh/robot/outputs/ppo_vision/full_2m/checkpoints/vision_ppo_1800000_steps.zip",
+  "protocol": {
+    "n_scenes": 50,
+    "max_steps": 50,
+    "success_radius_m": 0.03,
+    "scene_file": "configs/generalization_scenes.json",
+    "note": "4-channel CNN fixed; k = number of distinct historical frames carried in the 4 channels."
+  },
+  "configs": {
+    "1": {
+      "distinct_frames": 1,
+      "summary": {
+        "n_scenes": 50,
+        "success_count": 4,
+        "success_rate": 0.08,
+        "mean_steps": 45.72,
+        "mean_final_dist": 0.1571,
+        "fell_off_count": 11
+      },
+      "success_sequence": "00000000000001000000000001000000000010000000000001",
+      "per_scene": [
+        {
+          "scene_id": 0,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.072246,
+          "reward": 0.25,
+          "fell_off": false
+        },
+        {
+          "scene_id": 1,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.067951,
+          "reward": -0.774,
+          "fell_off": false
+        },
+        {
+          "scene_id": 2,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.184792,
+          "reward": -2.34,
+          "fell_off": false
+        },
+        {
+          "scene_id": 3,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.30957,
+          "reward": -3.6708,
+          "fell_off": false
+        },
+        {
+          "scene_id": 4,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.161823,
+          "reward": -1.3157,
+          "fell_off": false
+        },
+        {
+          "scene_id": 5,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.18462,
+          "reward": -1.6332,
+          "fell_off": false
+        },
+        {
+          "scene_id": 6,
+          "success": false,
+          "steps": 37,
+          "final_dist": 0.233261,
+          "reward": -2.6547,
+          "fell_off": true
+        },
+        {
+          "scene_id": 7,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.13975,
+          "reward": -0.9293,
+          "fell_off": false
+        },
+        {
+          "scene_id": 8,
+          "success": false,
+          "steps": 33,
+          "final_dist": 0.189524,
+          "reward": -2.2545,
+          "fell_off": true
+        },
+        {
+          "scene_id": 9,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.074276,
+          "reward": -1.0444,
+          "fell_off": false
+        },
+        {
+          "scene_id": 10,
+          "success": false,
+          "steps": 49,
+          "final_dist": 0.268216,
+          "reward": -3.0752,
+          "fell_off": true
+        },
+        {
+          "scene_id": 11,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.066909,
+          "reward": 0.0775,
+          "fell_off": false
+        },
+        {
+          "scene_id": 12,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.202339,
+          "reward": -1.4892,
+          "fell_off": false
+        },
+        {
+          "scene_id": 13,
+          "success": true,
+          "steps": 30,
+          "final_dist": 0.02849,
+          "reward": 10.4312,
+          "fell_off": false
+        },
+        {
+          "scene_id": 14,
+          "success": false,
+          "steps": 37,
+          "final_dist": 0.250888,
+          "reward": -2.3394,
+          "fell_off": true
+        },
+        {
+          "scene_id": 15,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.167994,
+          "reward": -1.3795,
+          "fell_off": false
+        },
+        {
+          "scene_id": 16,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.107425,
+          "reward": -0.885,
+          "fell_off": false
+        },
+        {
+          "scene_id": 17,
+          "success": false,
+          "steps": 40,
+          "final_dist": 0.17936,
+          "reward": -1.6553,
+          "fell_off": true
+        },
+        {
+          "scene_id": 18,
+          "success": false,
+          "steps": 35,
+          "final_dist": 0.245604,
+          "reward": -3.2872,
+          "fell_off": true
+        },
+        {
+          "scene_id": 19,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.057637,
+          "reward": -1.1604,
+          "fell_off": false
+        },
+        {
+          "scene_id": 20,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.091813,
+          "reward": -1.1884,
+          "fell_off": false
+        },
+        {
+          "scene_id": 21,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.13786,
+          "reward": -0.5726,
+          "fell_off": false
+        },
+        {
+          "scene_id": 22,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.233468,
+          "reward": -1.7977,
+          "fell_off": false
+        },
+        {
+          "scene_id": 23,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.121613,
+          "reward": -1.1401,
+          "fell_off": false
+        },
+        {
+          "scene_id": 24,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.244616,
+          "reward": -2.1986,
+          "fell_off": false
+        },
+        {
+          "scene_id": 25,
+          "success": true,
+          "steps": 36,
+          "final_dist": 0.011017,
+          "reward": 10.6396,
+          "fell_off": false
+        },
+        {
+          "scene_id": 26,
+          "success": false,
+          "steps": 34,
+          "final_dist": 0.248874,
+          "reward": -3.252,
+          "fell_off": true
+        },
+        {
+          "scene_id": 27,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.103726,
+          "reward": -1.2315,
+          "fell_off": false
+        },
+        {
+          "scene_id": 28,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.188812,
+          "reward": -1.4763,
+          "fell_off": false
+        },
+        {
+          "scene_id": 29,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.114351,
+          "reward": -0.846,
+          "fell_off": false
+        },
+        {
+          "scene_id": 30,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.168638,
+          "reward": -1.2192,
+          "fell_off": false
+        },
+        {
+          "scene_id": 31,
+          "success": false,
+          "steps": 36,
+          "final_dist": 0.27893,
+          "reward": -3.2647,
+          "fell_off": true
+        },
+        {
+          "scene_id": 32,
+          "success": false,
+          "steps": 34,
+          "final_dist": 0.23308,
+          "reward": -2.5879,
+          "fell_off": true
+        },
+        {
+          "scene_id": 33,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.164561,
+          "reward": -1.4835,
+          "fell_off": false
+        },
+        {
+          "scene_id": 34,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.055861,
+          "reward": -0.1844,
+          "fell_off": false
+        },
+        {
+          "scene_id": 35,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.08084,
+          "reward": -0.884,
+          "fell_off": false
+        },
+        {
+          "scene_id": 36,
+          "success": true,
+          "steps": 39,
+          "final_dist": 0.029761,
+          "reward": 10.0358,
+          "fell_off": false
+        },
+        {
+          "scene_id": 37,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.280317,
+          "reward": -2.6734,
+          "fell_off": false
+        },
+        {
+          "scene_id": 38,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.128671,
+          "reward": -0.5311,
+          "fell_off": false
+        },
+        {
+          "scene_id": 39,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.123178,
+          "reward": -1.9982,
+          "fell_off": false
+        },
+        {
+          "scene_id": 40,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.157,
+          "reward": -1.2697,
+          "fell_off": false
+        },
+        {
+          "scene_id": 41,
+          "success": false,
+          "steps": 34,
+          "final_dist": 0.20286,
+          "reward": -2.7277,
+          "fell_off": true
+        },
+        {
+          "scene_id": 42,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.137041,
+          "reward": -1.3249,
+          "fell_off": false
+        },
+        {
+          "scene_id": 43,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.239132,
+          "reward": -1.9136,
+          "fell_off": false
+        },
+        {
+          "scene_id": 44,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.074661,
+          "reward": -0.8001,
+          "fell_off": false
+        },
+        {
+          "scene_id": 45,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.271079,
+          "reward": -2.7972,
+          "fell_off": false
+        },
+        {
+          "scene_id": 46,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.129491,
+          "reward": -0.7298,
+          "fell_off": false
+        },
+        {
+          "scene_id": 47,
+          "success": false,
+          "steps": 33,
+          "final_dist": 0.207028,
+          "reward": -2.885,
+          "fell_off": true
+        },
+        {
+          "scene_id": 48,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.177717,
+          "reward": -1.0602,
+          "fell_off": false
+        },
+        {
+          "scene_id": 49,
+          "success": true,
+          "steps": 29,
+          "final_dist": 0.02879,
+          "reward": 10.3253,
+          "fell_off": false
+        }
+      ]
+    },
+    "2": {
+      "distinct_frames": 2,
+      "summary": {
+        "n_scenes": 50,
+        "success_count": 7,
+        "success_rate": 0.14,
+        "mean_steps": 45.0,
+        "mean_final_dist": 0.1624,
+        "fell_off_count": 11
+      },
+      "success_sequence": "00000000000001001000000001010010000110000000000000",
+      "per_scene": [
+        {
+          "scene_id": 0,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.128695,
+          "reward": -0.1387,
+          "fell_off": false
+        },
+        {
+          "scene_id": 1,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.250507,
+          "reward": -2.3923,
+          "fell_off": false
+        },
+        {
+          "scene_id": 2,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.184792,
+          "reward": -2.3401,
+          "fell_off": false
+        },
+        {
+          "scene_id": 3,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.143998,
+          "reward": -1.7582,
+          "fell_off": false
+        },
+        {
+          "scene_id": 4,
+          "success": false,
+          "steps": 41,
+          "final_dist": 0.260636,
+          "reward": -3.1658,
+          "fell_off": true
+        },
+        {
+          "scene_id": 5,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.18462,
+          "reward": -1.6332,
+          "fell_off": false
+        },
+        {
+          "scene_id": 6,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.154344,
+          "reward": -1.1986,
+          "fell_off": false
+        },
+        {
+          "scene_id": 7,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.183484,
+          "reward": -1.4647,
+          "fell_off": false
+        },
+        {
+          "scene_id": 8,
+          "success": false,
+          "steps": 31,
+          "final_dist": 0.202253,
+          "reward": -2.2999,
+          "fell_off": true
+        },
+        {
+          "scene_id": 9,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.070809,
+          "reward": -0.8382,
+          "fell_off": false
+        },
+        {
+          "scene_id": 10,
+          "success": false,
+          "steps": 49,
+          "final_dist": 0.268216,
+          "reward": -3.0839,
+          "fell_off": true
+        },
+        {
+          "scene_id": 11,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.066165,
+          "reward": 0.1259,
+          "fell_off": false
+        },
+        {
+          "scene_id": 12,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.202339,
+          "reward": -1.4759,
+          "fell_off": false
+        },
+        {
+          "scene_id": 13,
+          "success": true,
+          "steps": 30,
+          "final_dist": 0.02849,
+          "reward": 10.4315,
+          "fell_off": false
+        },
+        {
+          "scene_id": 14,
+          "success": false,
+          "steps": 37,
+          "final_dist": 0.241513,
+          "reward": -2.2662,
+          "fell_off": true
+        },
+        {
+          "scene_id": 15,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.18279,
+          "reward": -1.6763,
+          "fell_off": false
+        },
+        {
+          "scene_id": 16,
+          "success": true,
+          "steps": 33,
+          "final_dist": 0.024072,
+          "reward": 10.4874,
+          "fell_off": false
+        },
+        {
+          "scene_id": 17,
+          "success": false,
+          "steps": 40,
+          "final_dist": 0.17936,
+          "reward": -1.6548,
+          "fell_off": true
+        },
+        {
+          "scene_id": 18,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.100783,
+          "reward": -1.1852,
+          "fell_off": false
+        },
+        {
+          "scene_id": 19,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.26938,
+          "reward": -3.0813,
+          "fell_off": false
+        },
+        {
+          "scene_id": 20,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.091813,
+          "reward": -1.1884,
+          "fell_off": false
+        },
+        {
+          "scene_id": 21,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.274703,
+          "reward": -2.2238,
+          "fell_off": false
+        },
+        {
+          "scene_id": 22,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.219087,
+          "reward": -1.6741,
+          "fell_off": false
+        },
+        {
+          "scene_id": 23,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.121613,
+          "reward": -1.1775,
+          "fell_off": false
+        },
+        {
+          "scene_id": 24,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.259626,
+          "reward": -2.3385,
+          "fell_off": false
+        },
+        {
+          "scene_id": 25,
+          "success": true,
+          "steps": 36,
+          "final_dist": 0.011017,
+          "reward": 10.6396,
+          "fell_off": false
+        },
+        {
+          "scene_id": 26,
+          "success": false,
+          "steps": 37,
+          "final_dist": 0.251311,
+          "reward": -3.3742,
+          "fell_off": true
+        },
+        {
+          "scene_id": 27,
+          "success": true,
+          "steps": 30,
+          "final_dist": 0.021874,
+          "reward": 10.1896,
+          "fell_off": false
+        },
+        {
+          "scene_id": 28,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.144467,
+          "reward": -1.183,
+          "fell_off": false
+        },
+        {
+          "scene_id": 29,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.114351,
+          "reward": -0.846,
+          "fell_off": false
+        },
+        {
+          "scene_id": 30,
+          "success": true,
+          "steps": 32,
+          "final_dist": 0.028344,
+          "reward": 10.9759,
+          "fell_off": false
+        },
+        {
+          "scene_id": 31,
+          "success": false,
+          "steps": 34,
+          "final_dist": 0.272647,
+          "reward": -3.1958,
+          "fell_off": true
+        },
+        {
+          "scene_id": 32,
+          "success": false,
+          "steps": 34,
+          "final_dist": 0.23308,
+          "reward": -2.5879,
+          "fell_off": true
+        },
+        {
+          "scene_id": 33,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.316339,
+          "reward": -3.3203,
+          "fell_off": false
+        },
+        {
+          "scene_id": 34,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.055861,
+          "reward": -0.1844,
+          "fell_off": false
+        },
+        {
+          "scene_id": 35,
+          "success": true,
+          "steps": 30,
+          "final_dist": 0.016418,
+          "reward": 10.2664,
+          "fell_off": false
+        },
+        {
+          "scene_id": 36,
+          "success": true,
+          "steps": 39,
+          "final_dist": 0.029761,
+          "reward": 10.0358,
+          "fell_off": false
+        },
+        {
+          "scene_id": 37,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.123451,
+          "reward": -0.9989,
+          "fell_off": false
+        },
+        {
+          "scene_id": 38,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.214061,
+          "reward": -1.6481,
+          "fell_off": false
+        },
+        {
+          "scene_id": 39,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.208768,
+          "reward": -2.7904,
+          "fell_off": false
+        },
+        {
+          "scene_id": 40,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.157,
+          "reward": -1.2807,
+          "fell_off": false
+        },
+        {
+          "scene_id": 41,
+          "success": false,
+          "steps": 34,
+          "final_dist": 0.20286,
+          "reward": -2.7277,
+          "fell_off": true
+        },
+        {
+          "scene_id": 42,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.094389,
+          "reward": -0.8712,
+          "fell_off": false
+        },
+        {
+          "scene_id": 43,
+          "success": false,
+          "steps": 47,
+          "final_dist": 0.253953,
+          "reward": -2.9749,
+          "fell_off": true
+        },
+        {
+          "scene_id": 44,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.153348,
+          "reward": -1.5809,
+          "fell_off": false
+        },
+        {
+          "scene_id": 45,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.131209,
+          "reward": -1.2468,
+          "fell_off": false
+        },
+        {
+          "scene_id": 46,
+          "success": false,
+          "steps": 36,
+          "final_dist": 0.223584,
+          "reward": -2.3176,
+          "fell_off": true
+        },
+        {
+          "scene_id": 47,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.142734,
+          "reward": -1.727,
+          "fell_off": false
+        },
+        {
+          "scene_id": 48,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.148115,
+          "reward": -0.8043,
+          "fell_off": false
+        },
+        {
+          "scene_id": 49,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.278759,
+          "reward": -2.8265,
+          "fell_off": false
+        }
+      ]
+    },
+    "4": {
+      "distinct_frames": 4,
+      "summary": {
+        "n_scenes": 50,
+        "success_count": 10,
+        "success_rate": 0.2,
+        "mean_steps": 43.5,
+        "mean_final_dist": 0.1519,
+        "fell_off_count": 13
+      },
+      "success_sequence": "00000101000101011000000001000000001000000100001000",
+      "per_scene": [
+        {
+          "scene_id": 0,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.180001,
+          "reward": -0.8847,
+          "fell_off": false
+        },
+        {
+          "scene_id": 1,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.25723,
+          "reward": -2.4391,
+          "fell_off": false
+        },
+        {
+          "scene_id": 2,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.241807,
+          "reward": -2.8871,
+          "fell_off": false
+        },
+        {
+          "scene_id": 3,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.156609,
+          "reward": -2.2982,
+          "fell_off": false
+        },
+        {
+          "scene_id": 4,
+          "success": false,
+          "steps": 41,
+          "final_dist": 0.260636,
+          "reward": -3.1658,
+          "fell_off": true
+        },
+        {
+          "scene_id": 5,
+          "success": true,
+          "steps": 38,
+          "final_dist": 0.012515,
+          "reward": 10.6387,
+          "fell_off": false
+        },
+        {
+          "scene_id": 6,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.223427,
+          "reward": -1.8719,
+          "fell_off": false
+        },
+        {
+          "scene_id": 7,
+          "success": true,
+          "steps": 32,
+          "final_dist": 0.027461,
+          "reward": 10.6562,
+          "fell_off": false
+        },
+        {
+          "scene_id": 8,
+          "success": false,
+          "steps": 35,
+          "final_dist": 0.233427,
+          "reward": -2.7331,
+          "fell_off": true
+        },
+        {
+          "scene_id": 9,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.07319,
+          "reward": -0.851,
+          "fell_off": false
+        },
+        {
+          "scene_id": 10,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.126308,
+          "reward": -0.4127,
+          "fell_off": false
+        },
+        {
+          "scene_id": 11,
+          "success": true,
+          "steps": 42,
+          "final_dist": 0.027791,
+          "reward": 10.6867,
+          "fell_off": false
+        },
+        {
+          "scene_id": 12,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.038507,
+          "reward": 0.3185,
+          "fell_off": false
+        },
+        {
+          "scene_id": 13,
+          "success": true,
+          "steps": 34,
+          "final_dist": 0.017896,
+          "reward": 10.4722,
+          "fell_off": false
+        },
+        {
+          "scene_id": 14,
+          "success": false,
+          "steps": 37,
+          "final_dist": 0.241513,
+          "reward": -2.2662,
+          "fell_off": true
+        },
+        {
+          "scene_id": 15,
+          "success": true,
+          "steps": 36,
+          "final_dist": 0.02483,
+          "reward": 10.4427,
+          "fell_off": false
+        },
+        {
+          "scene_id": 16,
+          "success": true,
+          "steps": 32,
+          "final_dist": 0.028767,
+          "reward": 10.4745,
+          "fell_off": false
+        },
+        {
+          "scene_id": 17,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.06029,
+          "reward": 0.3228,
+          "fell_off": false
+        },
+        {
+          "scene_id": 18,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.091307,
+          "reward": -1.0796,
+          "fell_off": false
+        },
+        {
+          "scene_id": 19,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.26938,
+          "reward": -3.0845,
+          "fell_off": false
+        },
+        {
+          "scene_id": 20,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.091813,
+          "reward": -1.1884,
+          "fell_off": false
+        },
+        {
+          "scene_id": 21,
+          "success": false,
+          "steps": 44,
+          "final_dist": 0.172436,
+          "reward": -1.7403,
+          "fell_off": true
+        },
+        {
+          "scene_id": 22,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.221509,
+          "reward": -1.7146,
+          "fell_off": false
+        },
+        {
+          "scene_id": 23,
+          "success": false,
+          "steps": 38,
+          "final_dist": 0.220548,
+          "reward": -2.8665,
+          "fell_off": true
+        },
+        {
+          "scene_id": 24,
+          "success": false,
+          "steps": 38,
+          "final_dist": 0.190438,
+          "reward": -2.3485,
+          "fell_off": true
+        },
+        {
+          "scene_id": 25,
+          "success": true,
+          "steps": 36,
+          "final_dist": 0.011035,
+          "reward": 10.6422,
+          "fell_off": false
+        },
+        {
+          "scene_id": 26,
+          "success": false,
+          "steps": 37,
+          "final_dist": 0.251311,
+          "reward": -3.3742,
+          "fell_off": true
+        },
+        {
+          "scene_id": 27,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.14302,
+          "reward": -1.543,
+          "fell_off": false
+        },
+        {
+          "scene_id": 28,
+          "success": false,
+          "steps": 37,
+          "final_dist": 0.201253,
+          "reward": -2.2799,
+          "fell_off": true
+        },
+        {
+          "scene_id": 29,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.160333,
+          "reward": -1.3311,
+          "fell_off": false
+        },
+        {
+          "scene_id": 30,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.134442,
+          "reward": -0.5207,
+          "fell_off": false
+        },
+        {
+          "scene_id": 31,
+          "success": false,
+          "steps": 34,
+          "final_dist": 0.272647,
+          "reward": -3.1958,
+          "fell_off": true
+        },
+        {
+          "scene_id": 32,
+          "success": false,
+          "steps": 34,
+          "final_dist": 0.23308,
+          "reward": -2.5876,
+          "fell_off": true
+        },
+        {
+          "scene_id": 33,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.327772,
+          "reward": -3.4326,
+          "fell_off": false
+        },
+        {
+          "scene_id": 34,
+          "success": true,
+          "steps": 31,
+          "final_dist": 0.025149,
+          "reward": 10.5391,
+          "fell_off": false
+        },
+        {
+          "scene_id": 35,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.118968,
+          "reward": -1.4033,
+          "fell_off": false
+        },
+        {
+          "scene_id": 36,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.074303,
+          "reward": -0.7393,
+          "fell_off": false
+        },
+        {
+          "scene_id": 37,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.201373,
+          "reward": -1.7372,
+          "fell_off": false
+        },
+        {
+          "scene_id": 38,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.157593,
+          "reward": -0.7374,
+          "fell_off": false
+        },
+        {
+          "scene_id": 39,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.227783,
+          "reward": -2.6973,
+          "fell_off": false
+        },
+        {
+          "scene_id": 40,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.216669,
+          "reward": -1.895,
+          "fell_off": false
+        },
+        {
+          "scene_id": 41,
+          "success": true,
+          "steps": 29,
+          "final_dist": 0.023646,
+          "reward": 10.2267,
+          "fell_off": false
+        },
+        {
+          "scene_id": 42,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.094389,
+          "reward": -0.8382,
+          "fell_off": false
+        },
+        {
+          "scene_id": 43,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.179856,
+          "reward": -1.4821,
+          "fell_off": false
+        },
+        {
+          "scene_id": 44,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.2406,
+          "reward": -2.3518,
+          "fell_off": false
+        },
+        {
+          "scene_id": 45,
+          "success": false,
+          "steps": 30,
+          "final_dist": 0.256939,
+          "reward": -3.0469,
+          "fell_off": true
+        },
+        {
+          "scene_id": 46,
+          "success": true,
+          "steps": 34,
+          "final_dist": 0.025809,
+          "reward": 10.7639,
+          "fell_off": false
+        },
+        {
+          "scene_id": 47,
+          "success": false,
+          "steps": 31,
+          "final_dist": 0.20461,
+          "reward": -2.8012,
+          "fell_off": true
+        },
+        {
+          "scene_id": 48,
+          "success": false,
+          "steps": 45,
+          "final_dist": 0.236252,
+          "reward": -2.4815,
+          "fell_off": true
+        },
+        {
+          "scene_id": 49,
+          "success": false,
+          "steps": 50,
+          "final_dist": 0.08529,
+          "reward": -0.916,
+          "fell_off": false
+        }
+      ]
+    }
+  },
+  "sanity_check": {
+    "k4_reproduced_rate": 0.2,
+    "passed": true,
+    "note": "k=4 配置应与视觉 PPO 泛化基线一致（10/50±2），否则协议不一致。",
+    "generalization_baseline_rate": 0.2
+  }
+}
