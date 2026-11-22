@@ -1,0 +1,107 @@
+{
+  "algorithm": "vision_ppo",
+  "checkpoint": "/data/wzh/robot/outputs/ppo_vision/full_2m/checkpoints/vision_ppo_1800000_steps.zip",
+  "observation": "rgb: 84x84 gray, 4-frame stack",
+  "protocol": {
+    "scene_file": "results/metrics/generalization/_control_fixed.json",
+    "scene_master_seed": 0,
+    "n_scenes": 5,
+    "max_steps": 50,
+    "success_radius_m": 0.03,
+    "action_mode": "stochastic action, fixed per-scene model seed",
+    "per_scene_seed_base": 900000,
+    "randomization": null
+  },
+  "summary": {
+    "n_scenes": 5,
+    "success_count": 2,
+    "success_rate": 0.4,
+    "mean_steps": 43.6,
+    "mean_success_steps": 34.0,
+    "mean_final_dist": 0.082,
+    "mean_reward": 3.6177,
+    "fell_off_count": 0
+  },
+  "per_scene": [
+    {
+      "scene_id": 0,
+      "cube_xy": [
+        0.62,
+        -0.12
+      ],
+      "target_xy": [
+        0.82,
+        -0.12
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.159646,
+      "reward": -1.4039,
+      "fell_off": false
+    },
+    {
+      "scene_id": 1,
+      "cube_xy": [
+        0.62,
+        -0.12
+      ],
+      "target_xy": [
+        0.82,
+        -0.12
+      ],
+      "success": true,
+      "steps": 37,
+      "final_dist": 0.029235,
+      "reward": 10.3685,
+      "fell_off": false
+    },
+    {
+      "scene_id": 2,
+      "cube_xy": [
+        0.62,
+        -0.12
+      ],
+      "target_xy": [
+        0.82,
+        -0.12
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.097863,
+      "reward": -0.6918,
+      "fell_off": false
+    },
+    {
+      "scene_id": 3,
+      "cube_xy": [
+        0.62,
+        -0.12
+      ],
+      "target_xy": [
+        0.82,
+        -0.12
+      ],
+      "success": true,
+      "steps": 31,
+      "final_dist": 0.018554,
+      "reward": 10.639,
+      "fell_off": false
+    },
+    {
+      "scene_id": 4,
+      "cube_xy": [
+        0.62,
+        -0.12
+      ],
+      "target_xy": [
+        0.82,
+        -0.12
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.104855,
+      "reward": -0.8232,
+      "fell_off": false
+    }
+  ]
+}

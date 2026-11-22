@@ -1,0 +1,112 @@
+{
+  "experiment": "push_cube generalisation test",
+  "scene_file": "/data/wzh/robot/embodied-policy-zoo/configs/generalization_scenes.json",
+  "scene_master_seed": 20261122,
+  "n_scenes": 50,
+  "scene_statistics": {
+    "cube_offset_m": {
+      "min": 0.0074,
+      "mean": 0.0222,
+      "max": 0.037
+    },
+    "target_offset_m": {
+      "min": 0.0033,
+      "mean": 0.0332,
+      "max": 0.0681
+    },
+    "cube_target_distance_m": {
+      "min": 0.1314,
+      "mean": 0.1973,
+      "max": 0.2782
+    }
+  },
+  "algorithms": {
+    "act": {
+      "label": "ACT",
+      "checkpoint": "/data/wzh/robot/outputs/act_chunk40/checkpoints/004000",
+      "observation": "224x224 RGB + 13 维状态",
+      "success_rate": 0.16,
+      "success_count": 8,
+      "n_scenes": 50,
+      "mean_steps": 47.5,
+      "mean_success_steps": 34.38,
+      "mean_final_dist": 0.1248,
+      "mean_reward": 0.6779,
+      "fell_off_count": 0,
+      "success_sequence": "00010000000000000001000000010001010001000000100001",
+      "baseline_comparison": {
+        "this_run_fixed_control": {
+          "n_scenes": 5,
+          "success_rate": 0.2,
+          "source": "_control_ACT_fixed.json"
+        },
+        "historical_fixed_baseline": {
+          "success_rate": 0.6,
+          "source": "既有固定场景评估（60 个回合，chunk40）"
+        },
+        "drop_vs_historical_pp": 44.0
+      }
+    },
+    "state_ppo": {
+      "label": "状态 PPO",
+      "checkpoint": "/data/wzh/robot/outputs/ppo_tune_v2/ppo_guided_v2/final_model.zip",
+      "observation": "13 维状态",
+      "success_rate": 0.1,
+      "success_count": 5,
+      "n_scenes": 50,
+      "mean_steps": 48.2,
+      "mean_success_steps": 35.4,
+      "mean_final_dist": 0.1879,
+      "mean_reward": -0.6939,
+      "fell_off_count": 2,
+      "success_sequence": "00100000000100000000000000000110000000000001000000",
+      "baseline_comparison": {
+        "historical_fixed_baseline": {
+          "success_rate": 0.03,
+          "source": "既有随机采样评估（200 回合）"
+        },
+        "drop_vs_historical_pp": -7.0
+      }
+    },
+    "vision_ppo": {
+      "label": "视觉 PPO",
+      "checkpoint": "/data/wzh/robot/outputs/ppo_vision/full_2m/checkpoints/vision_ppo_1800000_steps.zip",
+      "observation": "84x84 灰度 × 4 帧",
+      "success_rate": 0.2,
+      "success_count": 10,
+      "n_scenes": 50,
+      "mean_steps": 43.5,
+      "mean_success_steps": 34.4,
+      "mean_final_dist": 0.1519,
+      "mean_reward": 0.6192,
+      "fell_off_count": 13,
+      "success_sequence": "00000101000101011000000001000000001000000100001000",
+      "baseline_comparison": {
+        "this_run_fixed_control": {
+          "n_scenes": 5,
+          "success_rate": 0.4,
+          "source": "_control_VISION_fixed.json"
+        },
+        "historical_fixed_baseline": {
+          "success_rate": 0.437,
+          "source": "既有 checkpoint 取优评估（300 回合）"
+        },
+        "drop_vs_historical_pp": 23.7
+      }
+    }
+  },
+  "ranking": [
+    [
+      "vision_ppo",
+      0.2
+    ],
+    [
+      "act",
+      0.16
+    ],
+    [
+      "state_ppo",
+      0.1
+    ]
+  ]
+}

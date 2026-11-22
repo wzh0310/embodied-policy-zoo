@@ -1,0 +1,834 @@
+{
+  "algorithm": "act",
+  "checkpoint": "/data/wzh/robot/outputs/act_chunk40/checkpoints/004000",
+  "observation": "both: 224x224 RGB + 13-d state",
+  "protocol": {
+    "scene_file": "configs/generalization_scenes.json",
+    "scene_master_seed": 20261122,
+    "n_scenes": 50,
+    "max_steps": 50,
+    "success_radius_m": 0.03,
+    "action_mode": "policy sampled action, fixed per-scene torch seed",
+    "per_scene_seed_base": 900000,
+    "randomization": {
+      "cube_offset_m": 0.03,
+      "target_offset_m": 0.05,
+      "light_rgb_jitter": 0.12,
+      "table_rgb_jitter": 0.08,
+      "object_rgb_jitter": 0.05,
+      "min_cube_target_distance_m": 0.12
+    }
+  },
+  "summary": {
+    "n_scenes": 50,
+    "success_count": 8,
+    "success_rate": 0.16,
+    "mean_steps": 47.5,
+    "mean_success_steps": 34.38,
+    "mean_final_dist": 0.1248,
+    "mean_reward": 0.6779,
+    "fell_off_count": 0
+  },
+  "per_scene": [
+    {
+      "scene_id": 0,
+      "cube_xy": [
+        0.59025,
+        -0.113088
+      ],
+      "target_xy": [
+        0.868399,
+        -0.116223
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.146857,
+      "reward": -0.3752,
+      "fell_off": false
+    },
+    {
+      "scene_id": 1,
+      "cube_xy": [
+        0.636097,
+        -0.093139
+      ],
+      "target_xy": [
+        0.80183,
+        -0.165663
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.18646,
+      "reward": -1.9778,
+      "fell_off": false
+    },
+    {
+      "scene_id": 2,
+      "cube_xy": [
+        0.644359,
+        -0.117244
+      ],
+      "target_xy": [
+        0.7757,
+        -0.114865
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.13309,
+      "reward": -1.6337,
+      "fell_off": false
+    },
+    {
+      "scene_id": 3,
+      "cube_xy": [
+        0.639936,
+        -0.102151
+      ],
+      "target_xy": [
+        0.783546,
+        -0.164622
+      ],
+      "success": true,
+      "steps": 34,
+      "final_dist": 0.018163,
+      "reward": 10.0744,
+      "fell_off": false
+    },
+    {
+      "scene_id": 4,
+      "cube_xy": [
+        0.613188,
+        -0.131363
+      ],
+      "target_xy": [
+        0.81857,
+        -0.116973
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.161696,
+      "reward": -1.145,
+      "fell_off": false
+    },
+    {
+      "scene_id": 5,
+      "cube_xy": [
+        0.6479,
+        -0.117724
+      ],
+      "target_xy": [
+        0.860297,
+        -0.105414
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.096434,
+      "reward": -0.6703,
+      "fell_off": false
+    },
+    {
+      "scene_id": 6,
+      "cube_xy": [
+        0.644373,
+        -0.095112
+      ],
+      "target_xy": [
+        0.858255,
+        -0.118459
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.042012,
+      "reward": -0.1616,
+      "fell_off": false
+    },
+    {
+      "scene_id": 7,
+      "cube_xy": [
+        0.599545,
+        -0.114126
+      ],
+      "target_xy": [
+        0.809951,
+        -0.122587
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.06166,
+      "reward": -0.1751,
+      "fell_off": false
+    },
+    {
+      "scene_id": 8,
+      "cube_xy": [
+        0.63879,
+        -0.134387
+      ],
+      "target_xy": [
+        0.840358,
+        -0.142103
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.115535,
+      "reward": -0.7365,
+      "fell_off": false
+    },
+    {
+      "scene_id": 9,
+      "cube_xy": [
+        0.646605,
+        -0.13343
+      ],
+      "target_xy": [
+        0.812652,
+        -0.14038
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.165722,
+      "reward": -1.6118,
+      "fell_off": false
+    },
+    {
+      "scene_id": 10,
+      "cube_xy": [
+        0.612022,
+        -0.097762
+      ],
+      "target_xy": [
+        0.858232,
+        -0.105057
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.215032,
+      "reward": -1.3074,
+      "fell_off": false
+    },
+    {
+      "scene_id": 11,
+      "cube_xy": [
+        0.614662,
+        -0.095982
+      ],
+      "target_xy": [
+        0.849071,
+        -0.079347
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.149758,
+      "reward": -0.9849,
+      "fell_off": false
+    },
+    {
+      "scene_id": 12,
+      "cube_xy": [
+        0.622704,
+        -0.112085
+      ],
+      "target_xy": [
+        0.854378,
+        -0.150519
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.079977,
+      "reward": -0.3707,
+      "fell_off": false
+    },
+    {
+      "scene_id": 13,
+      "cube_xy": [
+        0.62839,
+        -0.126745
+      ],
+      "target_xy": [
+        0.817167,
+        -0.100678
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.165254,
+      "reward": -1.4413,
+      "fell_off": false
+    },
+    {
+      "scene_id": 14,
+      "cube_xy": [
+        0.602685,
+        -0.134922
+      ],
+      "target_xy": [
+        0.850976,
+        -0.098774
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.228085,
+      "reward": -1.544,
+      "fell_off": false
+    },
+    {
+      "scene_id": 15,
+      "cube_xy": [
+        0.649087,
+        -0.140596
+      ],
+      "target_xy": [
+        0.853126,
+        -0.102694
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.074793,
+      "reward": -0.6989,
+      "fell_off": false
+    },
+    {
+      "scene_id": 16,
+      "cube_xy": [
+        0.612389,
+        -0.114119
+      ],
+      "target_xy": [
+        0.806274,
+        -0.113788
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.178269,
+      "reward": -1.7895,
+      "fell_off": false
+    },
+    {
+      "scene_id": 17,
+      "cube_xy": [
+        0.604364,
+        -0.120396
+      ],
+      "target_xy": [
+        0.859694,
+        -0.157407
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.078329,
+      "reward": 0.1712,
+      "fell_off": false
+    },
+    {
+      "scene_id": 18,
+      "cube_xy": [
+        0.64326,
+        -0.137764
+      ],
+      "target_xy": [
+        0.794008,
+        -0.10823
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.155118,
+      "reward": -1.5982,
+      "fell_off": false
+    },
+    {
+      "scene_id": 19,
+      "cube_xy": [
+        0.627805,
+        -0.119265
+      ],
+      "target_xy": [
+        0.778962,
+        -0.151881
+      ],
+      "success": true,
+      "steps": 29,
+      "final_dist": 0.029532,
+      "reward": 10.0704,
+      "fell_off": false
+    },
+    {
+      "scene_id": 20,
+      "cube_xy": [
+        0.639922,
+        -0.114614
+      ],
+      "target_xy": [
+        0.772068,
+        -0.071581
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.138543,
+      "reward": -1.5955,
+      "fell_off": false
+    },
+    {
+      "scene_id": 21,
+      "cube_xy": [
+        0.614515,
+        -0.111254
+      ],
+      "target_xy": [
+        0.864609,
+        -0.165303
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.112856,
+      "reward": -0.1458,
+      "fell_off": false
+    },
+    {
+      "scene_id": 22,
+      "cube_xy": [
+        0.599741,
+        -0.114136
+      ],
+      "target_xy": [
+        0.818693,
+        -0.092436
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.101902,
+      "reward": -0.3725,
+      "fell_off": false
+    },
+    {
+      "scene_id": 23,
+      "cube_xy": [
+        0.620126,
+        -0.127383
+      ],
+      "target_xy": [
+        0.801172,
+        -0.120139
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.146079,
+      "reward": -1.5084,
+      "fell_off": false
+    },
+    {
+      "scene_id": 24,
+      "cube_xy": [
+        0.609672,
+        -0.141787
+      ],
+      "target_xy": [
+        0.81018,
+        -0.144545
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.161636,
+      "reward": -1.1344,
+      "fell_off": false
+    },
+    {
+      "scene_id": 25,
+      "cube_xy": [
+        0.618397,
+        -0.109812
+      ],
+      "target_xy": [
+        0.817435,
+        -0.09529
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.167966,
+      "reward": -1.3267,
+      "fell_off": false
+    },
+    {
+      "scene_id": 26,
+      "cube_xy": [
+        0.630457,
+        -0.14711
+      ],
+      "target_xy": [
+        0.779498,
+        -0.10501
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.136278,
+      "reward": -1.5624,
+      "fell_off": false
+    },
+    {
+      "scene_id": 27,
+      "cube_xy": [
+        0.64749,
+        -0.102577
+      ],
+      "target_xy": [
+        0.80844,
+        -0.114459
+      ],
+      "success": true,
+      "steps": 30,
+      "final_dist": 0.020977,
+      "reward": 10.1625,
+      "fell_off": false
+    },
+    {
+      "scene_id": 28,
+      "cube_xy": [
+        0.590359,
+        -0.138776
+      ],
+      "target_xy": [
+        0.804338,
+        -0.136176
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.157527,
+      "reward": -0.9301,
+      "fell_off": false
+    },
+    {
+      "scene_id": 29,
+      "cube_xy": [
+        0.620354,
+        -0.112183
+      ],
+      "target_xy": [
+        0.827803,
+        -0.091216
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.168092,
+      "reward": -1.3969,
+      "fell_off": false
+    },
+    {
+      "scene_id": 30,
+      "cube_xy": [
+        0.604778,
+        -0.10426
+      ],
+      "target_xy": [
+        0.85024,
+        -0.119292
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.14774,
+      "reward": -0.9345,
+      "fell_off": false
+    },
+    {
+      "scene_id": 31,
+      "cube_xy": [
+        0.620383,
+        -0.130808
+      ],
+      "target_xy": [
+        0.800586,
+        -0.094156
+      ],
+      "success": true,
+      "steps": 39,
+      "final_dist": 0.025061,
+      "reward": 10.0933,
+      "fell_off": false
+    },
+    {
+      "scene_id": 32,
+      "cube_xy": [
+        0.607553,
+        -0.132662
+      ],
+      "target_xy": [
+        0.805665,
+        -0.1034
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.15429,
+      "reward": -1.1164,
+      "fell_off": false
+    },
+    {
+      "scene_id": 33,
+      "cube_xy": [
+        0.638211,
+        -0.093863
+      ],
+      "target_xy": [
+        0.802287,
+        -0.1586
+      ],
+      "success": true,
+      "steps": 32,
+      "final_dist": 0.026665,
+      "reward": 10.174,
+      "fell_off": false
+    },
+    {
+      "scene_id": 34,
+      "cube_xy": [
+        0.607978,
+        -0.101596
+      ],
+      "target_xy": [
+        0.800689,
+        -0.119724
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.168706,
+      "reward": -1.2973,
+      "fell_off": false
+    },
+    {
+      "scene_id": 35,
+      "cube_xy": [
+        0.646999,
+        -0.130789
+      ],
+      "target_xy": [
+        0.813586,
+        -0.120294
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.216951,
+      "reward": -2.4457,
+      "fell_off": false
+    },
+    {
+      "scene_id": 36,
+      "cube_xy": [
+        0.617149,
+        -0.09345
+      ],
+      "target_xy": [
+        0.779561,
+        -0.103777
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.078305,
+      "reward": -0.8671,
+      "fell_off": false
+    },
+    {
+      "scene_id": 37,
+      "cube_xy": [
+        0.64731,
+        -0.095021
+      ],
+      "target_xy": [
+        0.842658,
+        -0.125281
+      ],
+      "success": true,
+      "steps": 32,
+      "final_dist": 0.029626,
+      "reward": 10.3918,
+      "fell_off": false
+    },
+    {
+      "scene_id": 38,
+      "cube_xy": [
+        0.608756,
+        -0.09437
+      ],
+      "target_xy": [
+        0.856808,
+        -0.133251
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.117465,
+      "reward": -0.2975,
+      "fell_off": false
+    },
+    {
+      "scene_id": 39,
+      "cube_xy": [
+        0.64762,
+        -0.113098
+      ],
+      "target_xy": [
+        0.779618,
+        -0.166439
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.066586,
+      "reward": -0.9246,
+      "fell_off": false
+    },
+    {
+      "scene_id": 40,
+      "cube_xy": [
+        0.609639,
+        -0.103977
+      ],
+      "target_xy": [
+        0.806631,
+        -0.127489
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.17437,
+      "reward": -1.3282,
+      "fell_off": false
+    },
+    {
+      "scene_id": 41,
+      "cube_xy": [
+        0.640998,
+        -0.139353
+      ],
+      "target_xy": [
+        0.810323,
+        -0.132135
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.168722,
+      "reward": -1.5943,
+      "fell_off": false
+    },
+    {
+      "scene_id": 42,
+      "cube_xy": [
+        0.617951,
+        -0.108568
+      ],
+      "target_xy": [
+        0.811569,
+        -0.131999
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.177217,
+      "reward": -1.3818,
+      "fell_off": false
+    },
+    {
+      "scene_id": 43,
+      "cube_xy": [
+        0.605297,
+        -0.127456
+      ],
+      "target_xy": [
+        0.816092,
+        -0.108157
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.167962,
+      "reward": -1.2085,
+      "fell_off": false
+    },
+    {
+      "scene_id": 44,
+      "cube_xy": [
+        0.639555,
+        -0.092536
+      ],
+      "target_xy": [
+        0.793963,
+        -0.163482
+      ],
+      "success": true,
+      "steps": 35,
+      "final_dist": 0.028234,
+      "reward": 9.9689,
+      "fell_off": false
+    },
+    {
+      "scene_id": 45,
+      "cube_xy": [
+        0.618233,
+        -0.111086
+      ],
+      "target_xy": [
+        0.78685,
+        -0.082374
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.148444,
+      "reward": -1.356,
+      "fell_off": false
+    },
+    {
+      "scene_id": 46,
+      "cube_xy": [
+        0.616547,
+        -0.139643
+      ],
+      "target_xy": [
+        0.846406,
+        -0.115585
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.201002,
+      "reward": -1.272,
+      "fell_off": false
+    },
+    {
+      "scene_id": 47,
+      "cube_xy": [
+        0.620763,
+        -0.143921
+      ],
+      "target_xy": [
+        0.772763,
+        -0.131129
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.147744,
+      "reward": -1.786,
+      "fell_off": false
+    },
+    {
+      "scene_id": 48,
+      "cube_xy": [
+        0.605853,
+        -0.133497
+      ],
+      "target_xy": [
+        0.845201,
+        -0.104971
+      ],
+      "success": false,
+      "steps": 50,
+      "final_dist": 0.183936,
+      "reward": -0.948,
+      "fell_off": false
+    },
+    {
+      "scene_id": 49,
+      "cube_xy": [
+        0.637952,
+        -0.107718
+      ],
+      "target_xy": [
+        0.819079,
+        -0.131501
+      ],
+      "success": true,
+      "steps": 44,
+      "final_dist": 0.01956,
+      "reward": 9.741,
+      "fell_off": false
+    }
+  ]
+}
