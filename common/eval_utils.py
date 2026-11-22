@@ -50,6 +50,24 @@ def norm_action(a: np.ndarray) -> np.ndarray:
     return 2.0 * (a - ACT_LOW) / (ACT_HIGH - ACT_LOW + 1e-8) - 1.0
 
 
+def seed_everything(seed: int) -> None:
+    """统一随机种子：python random / numpy / torch（如可用）。
+
+    对比实验公平性要求所有算法在同一 seed 下使用相同的随机流，
+    因此任何训练或评估入口都应先调用本函数。
+    """
+    import random
+    random.seed(seed)
+    np.random.seed(seed)
+    try:
+        import torch
+        torch.manual_seed(seed)
+        if torch.cuda.is_available():
+            torch.cuda.manual_seed_all(seed)
+    except ImportError:
+        pass
+
+
 def get_obs(env: Any, obs_type: str) -> np.ndarray:
     """取与训练数据同分布的观测。视觉为 HWC float32 [0,1]，状态为 13 维向量。"""
     if obs_type == "state":
@@ -58,6 +76,29 @@ def get_obs(env: Any, obs_type: str) -> np.ndarray:
         preset="train", gray=False, chw=False, normalize=False,
         camera="top_cam")
     return np.asarray(rgb, dtype=np.float32) / 255.0
+
+
+def get_unified_obs(env: Any, obs_type: str) -> Dict[str, Optional[np.ndarray]]:
+    """统一观测契约：所有算法的 predict/act_fn 都接收同一结构。
+
+    返回 dict::
+
+        {
+          "state": np.float32 (13,),          # 本体状态（所有算法可用）
+          "image": HWC float32 [0,1] or None, # 84x84 彩色图（vision 算法用）
+        }
+
+    说明：
+    * ``image`` 是彩色 proxy 场景渲染。proxy 场景三通道相等（本质灰度），
+      各适配器可无损地从中恢复训练口径（如视觉 PPO 的 luma 灰度 + 帧堆叠）。
+    * state-only 算法忽略 image；vision 算法同时消费 image + state，
+      保证 observation.state 不再缺失（修复 ACT 填零的口径偏差）。
+    """
+    state = np.asarray(env.unwrapped._get_state(), dtype=np.float32)
+    if obs_type == "state":
+        return {"state": state, "image": None}
+    image = get_obs(env, "vision")
+    return {"state": state, "image": image}
 
 
 def make_eval_env(obs_type: str, randomize_start: bool = False,
@@ -70,11 +111,12 @@ def make_eval_env(obs_type: str, randomize_start: bool = False,
                     disable_env_checker=True)
 
 
-def rollout(env: Any, act_fn: Callable[[np.ndarray], np.ndarray],
+def rollout(env: Any, act_fn: Callable[[Dict[str, Any]], np.ndarray],
             obs_type: str, seed: int = 0, max_steps: int = 50,
             on_reset: Optional[Callable[[], None]] = None,
             record_frames: bool = False):
-    """单回合 rollout。``act_fn`` 接收 get_obs 输出，返回环境原生动作。
+    """单回合 rollout。``act_fn`` 接收 :func:`get_unified_obs` 输出的统一 dict
+    （{"state": (13,), "image": HWC float[0,1] or None}），返回环境原生动作。
 
     ``on_reset`` 用于有状态策略（DT/ACT/PPO 帧栈）在回合开始清理状态。
     """
@@ -88,7 +130,7 @@ def rollout(env: Any, act_fn: Callable[[np.ndarray], np.ndarray],
             frames.append(env.unwrapped._offscreen.get_rgb_image(
                 preset="train", gray=False, chw=False, normalize=False,
                 camera="top_cam"))
-        action = act_fn(get_obs(env, obs_type))
+        action = act_fn(get_unified_obs(env, obs_type))
         obs, r, term, trunc, info = env.step(np.asarray(action, dtype=np.float32))
         ep_reward += float(r)
         steps += 1
@@ -99,12 +141,17 @@ def rollout(env: Any, act_fn: Callable[[np.ndarray], np.ndarray],
             "success": success, "frames": frames}
 
 
-def evaluate(env: Any, act_fn: Callable[[np.ndarray], np.ndarray],
+def evaluate(env: Any, act_fn: Callable[[Dict[str, Any]], np.ndarray],
              obs_type: str, n_episodes: int = 10, seed: int = 0,
              max_steps: int = 50, on_reset=None,
              on_episode_end: Optional[Callable[[Dict[str, Any]], None]] = None
              ) -> Dict[str, Any]:
-    """跑 n_episodes 回合，返回统一指标字典（与 EvalMetrics 字段一致）。"""
+    """跑 n_episodes 回合，返回统一指标字典（与 EvalMetrics 字段一致）。
+
+    评估前统一设置全局随机种子（random/numpy/torch），确保各算法在同一
+    seed 下可复现、可横向对比。
+    """
+    seed_everything(seed)
     rewards, lengths, successes = [], [], []
     for ep in range(n_episodes):
         result = rollout(env, act_fn, obs_type, seed=seed + ep,

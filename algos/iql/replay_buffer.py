@@ -27,9 +27,11 @@ DEFAULT_QUALITIES = ["expert", "medium", "random"]
 class OfflineReplayBuffer:
     """把离线轨迹展平为转移集合，提供均匀随机 batch 采样。"""
 
-    def __init__(self, obs_type="vision", qualities=None, seed=0):
+    def __init__(self, obs_type="vision", qualities=None, seed=0,
+                 data_path=None):
         self.obs_type = obs_type
         self.qualities = list(qualities or DEFAULT_QUALITIES)
+        self.data_path = data_path
         self.rng = np.random.default_rng(seed)
         self.obs, self.actions, self.rewards, self.next_obs, self.dones = \
             self._build()
@@ -45,7 +47,7 @@ class OfflineReplayBuffer:
         self.dones = self.dones.astype(np.float32)
 
     def _build(self):
-        ds = load_dataset(qualities=self.qualities)
+        ds = load_dataset(qualities=self.qualities, path=self.data_path)
         obs_list, act_list, rew_list, next_list, done_list = [], [], [], [], []
         for t in ds.trajectories:
             key = "images" if self.obs_type == "vision" else "states"

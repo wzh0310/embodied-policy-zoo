@@ -24,14 +24,19 @@ class IQLPolicy(BasePolicy):
         self.algorithm = "IQL-%s" % agent.obs_type
 
     # ---------- 核心接口 ----------
-    def predict(self, state: np.ndarray, deterministic: bool = True) -> np.ndarray:
-        norm = self.agent.act(state, deterministic=deterministic)
+    @staticmethod
+    def _state_of(obs: Any) -> np.ndarray:
+        """统一观测 dict 或裸 ndarray -> state 向量。"""
+        return obs["state"] if isinstance(obs, dict) else np.asarray(obs)
+
+    def predict(self, state: Any, deterministic: bool = True) -> np.ndarray:
+        norm = self.agent.act(self._state_of(state), deterministic=deterministic)
         return eval_utils.denorm_action(norm)
 
     def eval(self, env: Any, n_episodes: int = 10, seed: int = 0,
              max_steps: int = 50, **kwargs) -> EvalMetrics:
         def act_fn(obs):
-            norm = self.agent.act(obs, deterministic=True)
+            norm = self.agent.act(self._state_of(obs), deterministic=True)
             return eval_utils.denorm_action(norm)
         m = eval_utils.evaluate(env, act_fn, self.obs_type, n_episodes,
                                 seed, max_steps)
@@ -46,17 +51,27 @@ class IQLPolicy(BasePolicy):
         agent = load_agent(path, device=device)
         return cls(agent)
 
-    def train(self, config: Optional[Dict[str, Any]] = None, **kwargs) -> Any:
-        """训练入口：调用 algos/iql/train_iql.py 的 main（配置经 kwargs 传入）。"""
+    @classmethod
+    def train(cls, config: Optional[Dict[str, Any]] = None, **kwargs) -> Any:
+        """训练入口：调用 algos/iql/train_iql.py 的 main（配置经 kwargs 传入）。
+
+        kwargs 除 config 外全部按 snake_case -> --kebab-case 透传给训练脚本
+        （如 max_steps=100 -> --max-steps 100），与脚本 argparse 参数一一对应。
+        """
         import runpy
         import sys
         cfg_path = (config or {}).get("config") or kwargs.get("config")
         argv = ["train_iql.py"]
         if cfg_path:
             argv += ["--config", str(cfg_path)]
-        for key in ("max_steps", "obs_type", "qualities", "device", "out_dir"):
-            if key in kwargs:
-                argv += ["--%s" % key.replace("_", "-"), str(kwargs[key])]
+        for key, val in kwargs.items():
+            if key == "config" or val is None:
+                continue
+            if isinstance(val, (list, tuple)):
+                # nargs="+" 参数（如 qualities）展开为多个值
+                argv += ["--%s" % key.replace("_", "-")] + [str(v) for v in val]
+            else:
+                argv += ["--%s" % key.replace("_", "-"), str(val)]
         old = sys.argv
         sys.argv = argv
         try:

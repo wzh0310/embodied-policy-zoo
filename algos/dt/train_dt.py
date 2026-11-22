@@ -76,6 +76,8 @@ def parse_args():
                     help="离线数据质量配比，如 expert 单独训练（DT 高质量数据往往更优）")
     ap.add_argument("--gamma", type=float, default=None,
                     help="RTG 折扣因子（1.0 为 DT 原论文设定）")
+    ap.add_argument("--data", default=None,
+                    help="离线数据 hdf5 路径（样本效率实验用数据子集）")
     return ap.parse_args()
 
 
@@ -161,7 +163,8 @@ def main():
 
     ds = DTSequenceDataset(K=m["K"], obs_type=m["obs_type"],
                            gamma=d.get("gamma", 1.0),
-                           qualities=d.get("qualities"))
+                           qualities=d.get("qualities"),
+                           data_path=args.data)
     print("[data] %s" % json.dumps(ds.stats(), ensure_ascii=False), flush=True)
 
     # 动作 z-score 统计量：从全部离线动作估计，零均值单位方差稳定回归

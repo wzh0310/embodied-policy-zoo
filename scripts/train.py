@@ -32,8 +32,13 @@ import tempfile
 
 # ---- 路径解析：由脚本位置推导仓库根，环境适配层统一处理跨仓依赖 ----
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-if REPO not in sys.path:
-    sys.path.insert(0, REPO)
+# 强制仓库根置于 sys.path 最前（幂等）：spawn 型 DataLoader worker 会按启动时
+# 快照重建 sys.path，若 setup_sys_path() 已把兄弟仓库（含同名 envs/utils 包）
+# 插到最前，worker 重导入本脚本时 `from envs.paths import` 会命中兄弟仓库的
+# envs（无 paths.py）而崩溃。归位仓库根可同时规避两条导入路径的遮蔽。
+while REPO in sys.path:
+    sys.path.remove(REPO)
+sys.path.insert(0, REPO)
 
 from envs.paths import (  # noqa: E402
     STUDIO_LAB, resolve_config_text, require_studio_lab, setup_sys_path, renderer_env,

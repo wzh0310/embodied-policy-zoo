@@ -46,10 +46,13 @@ class DTPolicy(BasePolicy):
     def reset(self) -> None:
         self._reset_ctx()
 
-    def predict(self, state: np.ndarray, deterministic: bool = True,
+    def predict(self, state: Any, deterministic: bool = True,
                 next_obs: Optional[np.ndarray] = None) -> np.ndarray:
-        """单步推理。``state`` 为当前观测；用内部上下文生成动作后写回。"""
+        """单步推理。``state`` 为统一观测 dict（或裸 ndarray 视为 state）；
+        用内部上下文生成动作后写回。"""
         from algos.dt.eval_dt import act_with_context
+        if isinstance(state, dict):
+            state = state["state"]
         rtg_now = self.target_return - self._ep_reward
         a_norm = act_with_context(self.model, self._ctx, state, rtg_now,
                                   self._step_i, self._last_action)
@@ -89,16 +92,29 @@ class DTPolicy(BasePolicy):
             ckpt.get("extra", {}).get("target_return", 8.0)
         return cls(model, target_return=tr)
 
-    def train(self, config: Optional[Dict[str, Any]] = None, **kwargs) -> Any:
+    @classmethod
+    def train(cls, config: Optional[Dict[str, Any]] = None, **kwargs) -> Any:
+        """训练入口：转发给 algos/dt/train_dt.py，kwargs 按 snake->kebab 全透传。
+
+        ``config`` 可为 dict 或 yaml 路径字符串。
+        """
         import runpy
         import sys
         argv = ["train_dt.py"]
-        cfg = config or {}
-        for key in ("obs_type", "max_steps", "batch_size", "K", "device",
-                    "target_return", "out_dir", "action_norm"):
-            val = cfg.get(key, kwargs.get(key))
-            if val is not None:
-                argv += ["--%s" % key.replace("_", "-"), str(val)]
+        if isinstance(config, str):
+            argv += ["--config", config]
+            config = {}
+        merged = dict(config or {})
+        merged.update({k: v for k, v in kwargs.items() if v is not None})
+        for key, val in merged.items():
+            if key == "config":
+                argv += ["--config", str(val)]
+                continue
+            if isinstance(val, bool):
+                if val:
+                    argv += ["--%s" % key.replace("_", "-")]
+                continue
+            argv += ["--%s" % key.replace("_", "-"), str(val)]
         old = sys.argv
         sys.argv = argv
         try:

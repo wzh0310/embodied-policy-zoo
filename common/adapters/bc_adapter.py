@@ -14,14 +14,12 @@ class BCPolicy(ACTPolicy):
 
     @classmethod
     def load(cls, path: str, device: Optional[str] = None, **kwargs) -> "BCPolicy":
-        from scripts.eval_act import load_policy_from_checkpoint
-        policy, pre, post, cfg = load_policy_from_checkpoint(path)
+        pol = super().load(path, device=device, **kwargs)
         # 强制 chunk=1：BC 每次只预测一步动作
         try:
-            cfg.chunk_size = 1
-            if hasattr(policy, "config"):
-                policy.config.chunk_size = 1
+            pol.cfg.chunk_size = 1
+            if hasattr(pol.policy, "config"):
+                pol.policy.config.chunk_size = 1
         except (AttributeError, TypeError):
             pass
-        cfg._checkpoint_dir = str(path)
-        return cls(policy, pre, post, cfg, device=device)
+        return pol

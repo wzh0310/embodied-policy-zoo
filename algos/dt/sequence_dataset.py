@@ -63,12 +63,13 @@ class DTSequenceDataset:
     """DT 序列数据集：预建片段索引，惰性采样，支持视觉/状态两种观测。"""
 
     def __init__(self, K=20, obs_type="vision", gamma=1.0,
-                 qualities=None, pad_short=True, seed=0):
+                 qualities=None, pad_short=True, seed=0, data_path=None):
         self.K = int(K)
         self.obs_type = obs_type
         self.gamma = gamma
         self.qualities = list(qualities or DEFAULT_QUALITIES)
         self.pad_short = pad_short
+        self.data_path = data_path
         self.rng = np.random.default_rng(seed)
 
         # 每条回合预处理后存入 list，索引 (回合id, 起点t0) -> 一个片段
@@ -81,7 +82,7 @@ class DTSequenceDataset:
             [ep["rtg"] for ep in self.episodes]) if self.episodes else np.zeros(1)
 
     def _build(self):
-        ds = load_dataset(qualities=self.qualities)
+        ds = load_dataset(qualities=self.qualities, path=self.data_path)
         for t in ds.trajectories:
             key = "images" if self.obs_type == "vision" else "states"
             obs = np.asarray(t[key])

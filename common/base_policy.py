@@ -17,10 +17,19 @@
 配套约定
 --------
 * 所有算法的 ``eval`` 都返回 :class:`EvalMetrics`，字段完全一致，可直接横向对比。
-* ``predict`` 统一接收环境原始观测（state: 13 维向量 / vision: 84×84×3 uint8 HWC），
-  内部自行完成预处理、设备搬运、动作反归一化，输出环境原生动作。
-* 有状态策略（DT 需滚动上下文、ACT 需动作分块）在 ``reset()`` 中清理回合状态，
-  ``eval`` 每回合开始自动调用，保证回合间不泄漏。
+* ``predict`` 统一接收**观测 dict**（由 :func:`common.eval_utils.get_unified_obs`
+  从环境原始观测构造）::
+
+      {"state": np.float32 (13,),           # 本体状态，所有算法可用
+       "image": HWC float32 [0,1] or None}  # 84x84 彩色图，vision 算法用
+
+  为兼容 state-only 场景，也直接接受 np.ndarray（视为 state 字段）。
+  策略内部自行完成预处理、设备搬运、动作反归一化，输出**环境原生动作**
+  np.ndarray (action_dim,) float32。
+* 随机性统一：训练/评估入口应先调用 :func:`common.eval_utils.seed_everything`，
+  保证同 seed 下各算法随机流一致，对比实验公平可复现。
+* 有状态策略（DT 需滚动上下文、ACT 需动作分块、视觉 PPO 需帧堆叠）在
+  ``reset()`` 中清理回合状态，``eval`` 每回合开始自动调用，保证回合间不泄漏。
 
 适配器见 ``common/adapters/``，工厂见 ``common/registry.py``。
 """
@@ -69,14 +78,20 @@ class BasePolicy(ABC):
     obs_type: str = "state"
 
     # ---------- 必须由子类实现的核心接口 ----------
+    @classmethod
     @abstractmethod
-    def train(self, config: Optional[Dict[str, Any]] = None, **kwargs) -> Any:
-        """启动训练循环。返回产物路径或训练摘要（由子类定义）。"""
+    def train(cls, config: Optional[Dict[str, Any]] = None, **kwargs) -> Any:
+        """启动训练循环（类级入口：训练不依赖已加载的权重实例）。
+
+        所有超参经 ``config`` dict 或 kwargs 传入（snake_case，自动转为
+        ``--kebab-case`` 透传给各算法训练脚本）。返回产物目录路径。
+        """
         raise NotImplementedError
 
     @abstractmethod
-    def predict(self, state: np.ndarray, deterministic: bool = True) -> np.ndarray:
-        """单步推理：环境原始观测 -> 环境原生动作 (action_dim,) float32。"""
+    def predict(self, state: Any, deterministic: bool = True) -> np.ndarray:
+        """单步推理：统一观测 dict（或 np.ndarray 视为 state）-> 环境原生动作
+        (action_dim,) float32。"""
         raise NotImplementedError
 
     @abstractmethod

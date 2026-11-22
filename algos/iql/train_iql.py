@@ -65,6 +65,8 @@ def parse_args():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--device", default=None)
     ap.add_argument("--out-dir", default=None)
+    ap.add_argument("--data", default=None,
+                    help="离线数据 hdf5 路径（样本效率实验用数据子集）")
     return ap.parse_args()
 
 
@@ -118,7 +120,8 @@ def main():
     (out_dir / "checkpoints").mkdir(exist_ok=True)
 
     buf = OfflineReplayBuffer(obs_type=args.obs_type,
-                              qualities=args.qualities, seed=args.seed)
+                              qualities=args.qualities, seed=args.seed,
+                              data_path=args.data)
     agent = IQLAgent(
         obs_type=args.obs_type, learning_rate=args.learning_rate,
         gamma=args.gamma, tau=args.tau, beta=args.beta,

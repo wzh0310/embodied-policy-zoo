@@ -20,6 +20,7 @@
     images, actions, rewards, dones = ds.flat(qualities=["expert", "medium"])
 """
 import json
+import os
 from pathlib import Path
 
 import h5py
@@ -30,14 +31,33 @@ HDF5 = DATA / "offline_pushcube.hdf5"
 META = DATA / "offline_dataset_meta.json"
 
 
+def resolve_hdf5(path=None):
+    """解析数据集路径：参数 > 环境变量 POLICY_ZOO_DATA > 默认路径。
+
+    供样本效率实验（10/30/100 条数据子集）无缝切换数据文件；
+    所有加载入口（OfflineDataset / OfflineReplayBuffer / DT sequence_dataset）
+    统一走本函数，不改变默认行为。
+    """
+    if path is not None:
+        p = Path(path)
+    else:
+        env = os.environ.get("POLICY_ZOO_DATA")
+        p = Path(env) if env else HDF5
+    if not p.is_file():
+        raise FileNotFoundError(
+            "数据集不存在: %s\n先运行 python scripts/build_offline_dataset.py"
+            " 或 python data/make_subset.py" % p)
+    return p
+
+
 class OfflineDataset:
     """混合质量离线数据集，按轨迹组织，提供扁平化视图。"""
 
-    def __init__(self, qualities=None, normalize_images=False):
+    def __init__(self, qualities=None, normalize_images=False, path=None):
         self.normalize_images = normalize_images
         qualities = qualities or ["expert", "medium", "random"]
         self.trajectories = []
-        with h5py.File(HDF5, "r") as f:
+        with h5py.File(resolve_hdf5(path), "r") as f:
             for q in qualities:
                 g = f[q]
                 lengths = g["episode_lengths"][:]
@@ -88,12 +108,12 @@ class OfflineDataset:
         return len(self.trajectories)
 
 
-def load_dataset(qualities=None, normalize_images=False):
-    """一键加载。qualities 可选 ['expert','medium','random'] 子集。"""
-    if not HDF5.is_file():
-        raise FileNotFoundError(
-            "数据集不存在: %s\n先运行 python scripts/build_offline_dataset.py" % HDF5)
-    return OfflineDataset(qualities=qualities, normalize_images=normalize_images)
+def load_dataset(qualities=None, normalize_images=False, path=None):
+    """一键加载。qualities 可选 ['expert','medium','random'] 子集；
+    path 可指定数据文件（默认 POLICY_ZOO_DATA 环境变量或全量数据集）。"""
+    resolve_hdf5(path)  # 提前校验存在性，报错信息更明确
+    return OfflineDataset(qualities=qualities, normalize_images=normalize_images,
+                          path=path)
 
 
 def load_meta():
