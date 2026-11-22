@@ -417,6 +417,33 @@ python -c "from algos.dt.sequence_dataset import DTSequenceDataset; \
     ds=DTSequenceDataset(K=20, obs_type='state'); print(ds.stats())"
 ```
 
+**模型与训练管线**：`algos/dt/decision_transformer.py` 把每步展开为 `R,s,a` 三 token
+（序列长 3K），四路嵌入（回报/共享视觉或状态特征/动作/时间步）+ ACT 风格因果
+Transformer 解码器（MHA+FFN+LayerNorm、pre-norm、Xavier 初始化），**只在动作位置**
+用 MSE 回归。动作槽填 `a_{t-1}` 而非 `a_t`（配合因果掩码杜绝平凡复制，已对照实验
+验证防泄漏严格成立）。配置分离在 `algos/dt/dt_push_cube.yaml`。
+
+```bash
+source /opt/miniconda3/etc/profile.d/conda.sh && conda activate mujoco
+# 训练（状态路线快速验证 / 视觉路线 GPU）
+OMP_NUM_THREADS=2 python algos/dt/train_dt.py --obs-type state \
+    --max-steps 5000 --batch-size 128 --device cpu --eval-randomize-start
+OMP_NUM_THREADS=4 python algos/dt/train_dt.py --obs-type vision \
+    --max-steps 20000 --batch-size 128 --device cuda
+# 目标回报条件的自回归评估（支持单轨迹）
+python algos/dt/eval_dt.py --ckpt <final_model.pt> --episodes 30 \
+    --target-return 8 --randomize-start --record-trace --out dt_eval.json
+```
+
+实现细节与验证见 [`docs/DT_IMPLEMENTATION_REPORT.md`](docs/DT_IMPLEMENTATION_REPORT.md)。
+
+**初步结果**：GPU（RTX A6000）训练 2 万步，状态路线 + 目标回报标定（target=8）
+达 **47% 成功率**（100 回合随机起点，平均奖励 +4.10），评估 JSON 见
+`outputs/dt/final_eval/dt_state_best.json`。目标回报对 DT 性能影响显著
+（扫 3/5/8/11/14 得 17%/43%/50%/10%/3%），评估时务必标定。
+排查修复了评估动作槽填错与注意力全屏蔽行 NaN 两个关键 bug，均已记录在实现报告中。
+K 消融、跨算法对比属后续工作。
+
 ---
 
 ## 10. 后续规划

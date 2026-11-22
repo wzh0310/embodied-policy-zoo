@@ -12,3 +12,6 @@ results/videos/.clips/
 
 # 训练入口展开配置占位符时生成的临时文件
 .materialized_*.yaml
+
+# MuJoCo 物理仿真警告日志（评估时自动生成）
+MUJOCO_LOG.TXT
