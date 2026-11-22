@@ -52,15 +52,26 @@ def get_obs(env, obs_type):
     """取与训练数据同分布的观测。"""
     if obs_type == "state":
         return np.asarray(env.unwrapped._get_state(), dtype=np.float32)
-    # 视觉：84×84×3 top_cam RGB uint8（与离线数据集一致），评估侧归一化由 agent 完成
+    # 视觉：84×84×3 top_cam RGB，必须与训练侧 replay buffer 完全同分布
+    # （replay_buffer 对 uint8 图做 /255 -> float32 [0,1]），否则 CNN 见到 255×
+    # 的输入，评估彻底失真。这里直接返回 HWC float32 [0,1]，agent.act 负责 HWC->CHW。
     rgb = env.unwrapped._offscreen.get_rgb_image(
         preset="train", gray=False, chw=False, normalize=False,
         camera="top_cam")
-    return np.asarray(rgb, dtype=np.uint8)
+    return np.asarray(rgb, dtype=np.float32) / 255.0
 
 
-def make_eval_env(obs_type):
+def make_eval_env(obs_type, randomize_start=False, start_xy_range=0.03):
+    """构建评估环境。
+
+    注意：默认 randomize_start=False 时立方体起点固定，n_episodes 个回合完全
+    相同，成功率只会是 0% 或 100%，无法反映策略韧性。做超参对比/验收时应开
+    --randomize-start，让每回合立方体起点在 ±start_xy_range 内随机，得到连续
+    的成功率（与泛化测试口径一致）。
+    """
     return gym.make(GYM_ID, obs_mode="rgb" if obs_type == "vision" else "state",
+                    randomize_start=randomize_start,
+                    start_xy_range=start_xy_range,
                     disable_env_checker=True)
 
 
@@ -106,11 +117,15 @@ def main():
     ap.add_argument("--episodes", type=int, default=10)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--stochastic", action="store_true")
+    ap.add_argument("--randomize-start", action="store_true",
+                    help="立方体起点随机化（推荐验收用，避免固定起点 0/100 二值化）")
+    ap.add_argument("--start-xy-range", type=float, default=0.03)
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
     agent = load_agent(args.ckpt)
-    env = make_eval_env(agent.obs_type)
+    env = make_eval_env(agent.obs_type, randomize_start=args.randomize_start,
+                        start_xy_range=args.start_xy_range)
     metrics = evaluate_iql(agent, env, args.episodes, args.seed,
                            deterministic=not args.stochastic)
     env.close()

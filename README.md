@@ -23,7 +23,8 @@
 - [6. 效果演示](#6-效果演示)
 - [7. 在线强化学习](#7-在线强化学习)
 - [8. 离线强化学习（IQL）](#8-离线强化学习iql)
-- [9. 后续规划](#9-后续规划)
+- [9. Decision Transformer 序列建模](#9-decision-transformer-序列建模)
+- [10. 后续规划](#10-后续规划)
 - [附录：仓库结构与文档索引](#附录仓库结构与文档索引)
 
 ---
@@ -380,17 +381,50 @@ python algos/iql/infer_iql.py --ckpt <final_model.pt> --seed 5 --out assets/vide
 ```
 
 三大网络（Twin Q / V / 高斯策略）与损失：Q 用 `r+γV(s')` 的 MSE 回归、V 用
-expectile（τ=0.7）拟合 Q 左分位、策略用优势加权 BC（β=3），全程不对 OOD 动作取 max，
+expectile（τ）拟合 Q 高分位、策略用优势加权 BC（β），全程不对 OOD 动作取 max，
 从机理上规避离线 RL 的分布偏移。
+
+**调参与收敛**：τ=0.8 / β=1.0 / lr=1e-4（编码器取 1/10）+ 专家数据最佳，
+100 回合随机起点评估 **55%**（目标 75% 未达，如实标注）；random 数据严重拖累策略。
+详见 [`docs/IQL_TUNING_REPORT.md`](docs/IQL_TUNING_REPORT.md)。
+评估务必带 `--randomize-start`（固定起点会让成功率二值化为 0/100）。
+
+最佳配置复现：
+```bash
+OMP_NUM_THREADS=2 python algos/iql/train_iql.py --obs-type state --qualities expert \
+    --max-steps 10000 --batch-size 256 --device cpu --learning-rate 0.0001 \
+    --tau 0.8 --beta 1.0 --encoder-lr-ratio 0.1 --adv-normalize \
+    --eval-every 1000 --eval-episodes 30 --eval-randomize-start --save-every 2000
+python algos/iql/eval_iql.py --ckpt <ckpt> --episodes 100 --randomize-start
+```
 
 ---
 
-## 9. 后续规划
+## 9. Decision Transformer 序列建模
+
+从序列建模视角做离线 RL：把轨迹展开成 (return-to-go, state, action) token 序列，
+用 GPT 式因果 Transformer 自回归预测动作，跳过值函数与 TD bootstrap。与 ACT 同属
+Transformer 序列建模，但 DT 以回报目标为条件、单步自回归生成；ACT 以动作分块重建
+专家行为。理论详见 [`docs/DT_THEORY.md`](docs/DT_THEORY.md)。
+
+**序列数据加载器**：`algos/dt/sequence_dataset.py` 按回合切分混合数据集，生成长度 K
+的连续片段（不跨回合），自动反向累加 return_to_go，配合时间步索引与 padding mask；
+惰性采样避免视觉序列物化占用 8GB 内存。`compute_rtg()` 与 `DTSequenceDataset`
+支持 vision(84×84×3) / state(13) 两路。
+
+```bash
+python -c "from algos.dt.sequence_dataset import DTSequenceDataset; \
+    ds=DTSequenceDataset(K=20, obs_type='state'); print(ds.stats())"
+```
+
+---
+
+## 10. 后续规划
 
 在同一数据集与评估协议下继续扩展策略谱系，保证横向可比：
 
 - **强化学习微调**：用 SAC/TD3 在模仿策略基础上在线微调，突破模仿学习上限。
-- ~~**离线 RL**：用 CQL/IQL 利用次优轨迹，缓解分布偏移。~~ IQL 已实现（见第 8 节）；CQL 待扩展。
+- ~~**离线 RL**：用 IQL 利用次优轨迹，缓解分布偏移。~~ IQL 已实现（见第 8 节，55%）；CQL 待扩展。
 - **世界模型**：学习 PushCube 动力学模型，用模型预测辅助长时程规划。
 - **Diffusion Policy**：对比其在多峰动作分布建模上相对 ACT（CVAE）的优劣。
 - **数据扩展**：扩展采集管线至 200+ 条，验证数据量-性能曲线是否继续上升。

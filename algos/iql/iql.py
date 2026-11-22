@@ -100,14 +100,27 @@ class IQLAgent:
 
     def __init__(self, obs_type="vision", features_dim=256, action_dim=4,
                  state_dim=13, in_channels=3, learning_rate=3e-4, gamma=0.99,
-                 tau=0.7, beta=3.0, expectile_clip=100.0, device="cpu",
-                 hidden_dims=(256, 256), max_grad_norm=1.0):
+                 tau=0.7, beta=3.0, expectile_clip=20.0, device="cpu",
+                 hidden_dims=(256, 256), max_grad_norm=1.0,
+                 encoder_lr_ratio=0.1, adv_normalize=True, reward_scale=1.0):
+        """IQL 智能体。
+
+        学习率分组：视觉编码器用 ``learning_rate * encoder_lr_ratio``（默认 1/10），
+        价值/策略头用 ``learning_rate``——编码器特征避免震荡，是视觉 IQL 收敛关键。
+
+        数值稳定：优势权重 ``exp(clamp(βA, max=expectile_clip))`` 的指数上限必须远小于
+        float32 的 ln(max)≈88（exp(100) 会溢出成 inf → NaN）。默认 clamp 20，
+        并对 batch 内优势做标准化（adv_normalize），使权重不受 Q 绝对尺度影响。
+        """
         self.obs_type = obs_type
         self.gamma = gamma
         self.tau = tau
         self.beta = beta
         self.expectile_clip = expectile_clip
         self.max_grad_norm = max_grad_norm
+        self.encoder_lr_ratio = encoder_lr_ratio
+        self.adv_normalize = adv_normalize
+        self.reward_scale = reward_scale
         self.device = torch.device(device)
 
         self.encoder = make_feature_encoder(
@@ -121,13 +134,23 @@ class IQLAgent:
                        list(self.q_net.parameters()) +
                        list(self.v_net.parameters()) +
                        list(self.policy.parameters()))
-        self.optimizer = torch.optim.Adam(self.params, lr=learning_rate)
+        encoder_lr = learning_rate * encoder_lr_ratio
+        self.optimizer = torch.optim.Adam([
+            {"params": list(self.encoder.parameters()), "lr": encoder_lr},
+            {"params": list(self.q_net.parameters()) +
+                        list(self.v_net.parameters()), "lr": learning_rate},
+            {"params": list(self.policy.parameters()), "lr": learning_rate},
+        ], lr=learning_rate)
+        self.lr = dict(encoder=encoder_lr, value=learning_rate,
+                       policy=learning_rate)
 
         self.config = dict(
             obs_type=obs_type, features_dim=features_dim, action_dim=action_dim,
             state_dim=state_dim, in_channels=in_channels,
             learning_rate=learning_rate, gamma=gamma, tau=tau, beta=beta,
             expectile_clip=expectile_clip, hidden_dims=list(hidden_dims),
+            encoder_lr_ratio=encoder_lr_ratio, adv_normalize=adv_normalize,
+            reward_scale=reward_scale,
         )
 
     # ---------- 编码 ----------
@@ -164,7 +187,8 @@ class IQLAgent:
         """Q 损失：MSE 回归 r + γ(1-done)V(s')，目标 stop-gradient。"""
         with torch.no_grad():
             z_next = self._encode(next_obs)
-            target = reward + self.gamma * (1.0 - done) * self.v_net(z_next)
+            target = (self.reward_scale * reward +
+                      self.gamma * (1.0 - done) * self.v_net(z_next))
         q1, q2 = self.q_net(self._encode(obs), action)
         loss = ((q1 - target).pow(2) + (q2 - target).pow(2)).mean()
         self.optimizer.zero_grad()
@@ -178,7 +202,11 @@ class IQLAgent:
         with torch.no_grad():
             z = self._encode(obs)
             adv = self.q_net.min_q(z, action) - self.v_net(z)
-            w = torch.exp((self.beta * adv).clamp(max=self.expectile_clip))
+            if self.adv_normalize:
+                # 优势标准化：消除 Q/V 绝对尺度影响，权重只取决于 batch 内相对好坏
+                adv = (adv - adv.mean()) / (adv.std() + 1e-8)
+            log_w = (self.beta * adv).clamp(max=self.expectile_clip)
+            w = torch.exp(log_w)
             w = w / w.mean().clamp(min=1e-8)
         logp = self.policy.log_prob(self._encode(obs), action)
         loss = -(w * logp).mean()

@@ -46,8 +46,20 @@ def parse_args():
     ap.add_argument("--gamma", type=float, default=0.99)
     ap.add_argument("--tau", type=float, default=0.7)
     ap.add_argument("--beta", type=float, default=3.0)
+    ap.add_argument("--encoder-lr-ratio", type=float, default=0.1,
+                    help="编码器学习率 / 策略头学习率，默认 1/10 防图像特征震荡")
+    ap.add_argument("--adv-normalize", action="store_true", default=True,
+                    help="优势标准化（默认开启，稳定加权 BC）")
+    ap.add_argument("--no-adv-normalize", dest="adv_normalize",
+                    action="store_false", help="关闭优势标准化")
+    ap.add_argument("--reward-scale", type=float, default=1.0)
+    ap.add_argument("--expectile-clip", type=float, default=20.0,
+                    help="exp(βA) 指数上限，须 < ~80 防 float32 溢出")
     ap.add_argument("--eval-every", type=int, default=1000)
     ap.add_argument("--eval-episodes", type=int, default=10)
+    ap.add_argument("--eval-randomize-start", action="store_true",
+                    help="评估时随机化立方体起点，避免固定起点成功率 0/100 二值化")
+    ap.add_argument("--eval-start-range", type=float, default=0.03)
     ap.add_argument("--save-every", type=int, default=5000)
     ap.add_argument("--log-every", type=int, default=100)
     ap.add_argument("--seed", type=int, default=0)
@@ -110,12 +122,20 @@ def main():
     agent = IQLAgent(
         obs_type=args.obs_type, learning_rate=args.learning_rate,
         gamma=args.gamma, tau=args.tau, beta=args.beta,
-        device=device)
+        encoder_lr_ratio=args.encoder_lr_ratio,
+        adv_normalize=args.adv_normalize, reward_scale=args.reward_scale,
+        expectile_clip=args.expectile_clip, device=device)
     print("[data] %s" % json.dumps(buf.stats(), ensure_ascii=False))
-    print("[agent] obs=%s device=%s lr=%s gamma=%s tau=%s beta=%s" % (
-        args.obs_type, device, args.learning_rate, args.gamma, args.tau, args.beta))
+    print("[agent] obs=%s device=%s lr=%s(enc=%.1e) gamma=%s tau=%s beta=%s "
+          "adv_norm=%s reward_scale=%s" % (
+              args.obs_type, device, args.learning_rate,
+              args.learning_rate * args.encoder_lr_ratio,
+              args.gamma, args.tau, args.beta,
+              args.adv_normalize, args.reward_scale))
 
-    env = make_eval_env(args.obs_type) if args.eval_every > 0 else None
+    env = make_eval_env(args.obs_type, randomize_start=args.eval_randomize_start,
+                        start_xy_range=args.eval_start_range) \
+        if args.eval_every > 0 else None
     history = {"step": [], "q_loss": [], "v_loss": [], "policy_loss": [],
                "eval": []}
     t0 = time.time()
