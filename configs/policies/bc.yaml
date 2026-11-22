@@ -1,0 +1,22 @@
+# BC 默认配置（LeRobot 行为克隆，chunk=1）
+algorithm: bc
+env: lerobot
+
+model:
+  obs_type: vision
+  chunk_size: 1              # BC 每次只预测一步动作（与 ACT 的核心差异）
+  n_action_steps: 1
+  dim_model: 512
+
+train:
+  max_steps: 4000
+  batch_size: 16
+  learning_rate: 0.0001
+  seed: 0
+  device: cuda
+
+eval:
+  episodes: 30
+  seeds: [100, 200, 300]
+  episodes_per_seed: 10
+  max_steps: 50

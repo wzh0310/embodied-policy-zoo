@@ -13,3 +13,13 @@ __all__ = [
     "NatureVisionEncoder", "StateEncoder", "MLP", "ValueHead",
     "GaussianPolicyHead", "make_feature_encoder",
 ]
+
+# --- 统一策略接口 ---
+from .base_policy import BasePolicy, EvalMetrics
+from .config import load_config, override, parse_sets, list_configs
+from .registry import make_policy, list_policies
+
+__all__ += [
+    "BasePolicy", "EvalMetrics", "load_config", "override", "parse_sets",
+    "list_configs", "make_policy", "list_policies",
+]

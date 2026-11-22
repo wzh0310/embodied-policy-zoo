@@ -1,0 +1,36 @@
+# IQL 默认配置 —— MuJoCo PushCube
+# 经 common.config.load_config("iql") 加载，占位符自动展开。
+algorithm: iql
+
+model:
+  obs_type: state            # state | vision
+  features_dim: 256
+  action_dim: 4
+  state_dim: 13
+  hidden_dims: [256, 256]
+
+data:
+  qualities: [expert]        # 调参结论：expert-only 最佳（55%）
+  gamma: 0.99
+
+train:
+  max_steps: 10000
+  batch_size: 256
+  learning_rate: 0.0001
+  encoder_lr_ratio: 0.1      # 编码器 LR = 主 LR × 0.1（视觉收敛关键）
+  tau: 0.8                   # expectile 分位
+  beta: 1.0                  # advantage 权重温度
+  adv_normalize: true
+  expectile_clip: 20
+  grad_clip: 1.0
+  log_every: 1000
+  eval_every: 2000
+  seed: 0
+  device: auto
+
+eval:
+  episodes: 20
+  randomize_start: true
+  start_xy_range: 0.03
+  max_steps: 50
+  deterministic: true

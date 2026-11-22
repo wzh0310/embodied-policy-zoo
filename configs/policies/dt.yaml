@@ -1,0 +1,42 @@
+# Decision Transformer 默认配置
+algorithm: dt
+
+model:
+  obs_type: state
+  K: 20
+  d_model: 128
+  n_heads: 4
+  n_layers: 3
+  dim_feedforward: 256
+  dropout: 0.1
+  action_dim: 4
+  state_dim: 13
+  features_dim: 256
+  max_timestep: 4096
+  pre_norm: true
+  action_norm: true          # 动作 z-score 归一化（调优后新增）
+
+data:
+  qualities: [expert, medium, random]   # 混合数据缓解过拟合
+  gamma: 1.0
+
+train:
+  max_steps: 20000
+  batch_size: 128
+  learning_rate: 0.0003
+  encoder_lr_ratio: 0.1
+  weight_decay: 0.0001
+  grad_clip: 1.0
+  freeze_encoder_steps: 0
+  log_every: 100
+  eval_every: 2000
+  save_every: 5000
+  seed: 0
+  device: auto
+
+eval:
+  episodes: 20
+  target_return: 8.0         # 标定最优（状态路线扫 4-11 得 52%@8）
+  randomize_start: true
+  start_xy_range: 0.03
+  max_steps: 50

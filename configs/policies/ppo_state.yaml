@@ -1,0 +1,24 @@
+# 状态 PPO 默认配置（SB3 MlpPolicy）
+algorithm: ppo
+variant: state
+
+model:
+  obs_type: state
+  policy: MlpPolicy
+  features_dim: 256
+  frame_stack: 0
+
+train:
+  max_steps: 500000
+  batch_size: 256
+  n_steps: 2048
+  learning_rate: 0.0003
+  gamma: 0.99
+  seed: 0
+  device: cpu
+
+eval:
+  episodes: 20
+  randomize_start: true
+  start_xy_range: 0.03
+  max_steps: 50

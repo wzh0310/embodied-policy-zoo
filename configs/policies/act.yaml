@@ -1,0 +1,23 @@
+# ACT 默认配置（LeRobot CVAE + 动作分块）
+algorithm: act
+env: lerobot                # 依赖 lerobot conda 环境
+
+model:
+  obs_type: vision
+  chunk_size: 20             # 动作分块长度（消融最优区间）
+  n_action_steps: 20
+  latent_dim: 32
+  dim_model: 512
+
+train:
+  max_steps: 4000
+  batch_size: 16
+  learning_rate: 0.0001
+  seed: 0
+  device: cuda
+
+eval:
+  episodes: 30
+  seeds: [100, 200, 300]     # LeRobot 官方口径：3 种子 × 10 回合
+  episodes_per_seed: 10
+  max_steps: 50

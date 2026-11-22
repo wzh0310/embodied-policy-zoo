@@ -468,7 +468,44 @@ python algos/dt/eval_dt.py --ckpt <final_model.pt> --episodes 30 \
 
 ---
 
-## 10. 后续规划
+## 10. 统一策略接口与全算法封装
+
+项目内 6 类算法（ACT / BC / 状态 PPO / 视觉 PPO / IQL / DT）原有入口各不相同，
+本轮用抽象基类 + 适配器模式统一对外接口，让所有算法"同一套调用方式"。
+
+**BasePolicy**（`common/base_policy.py`）强制五个方法：`train()` / `predict(state)` /
+`save(path)` / `load(path)` / `eval(env, n_episodes)`。`predict` 统一接收环境原始观测、
+输出环境原生动作（内部完成预处理与反归一化）；`eval` 统一返回 `EvalMetrics`
+（成功率/奖励/步数，字段完全一致，可直接横向对比）。有状态策略（DT 滚动上下文、
+ACT 动作分块、PPO 帧栈）通过 `reset()` 在回合间清理状态。
+
+**适配器**（`common/adapters/`）为 6 个算法各提供薄封装，不改动任何原算法入口；
+重依赖（LeRobot / SB3）延迟导入，避免环境冲突。**工厂** `common.registry.make_policy(algo, ckpt)`
+按算法名创建策略。
+
+所有算法用同一条命令评估：
+
+```bash
+source /opt/miniconda3/etc/profile.d/conda.sh && conda activate mujoco
+python scripts/eval_unified.py --algo iql --ckpt <path.pt> \
+    --episodes 100 --randomize-start --out eval.json
+python scripts/eval_unified.py --algo dt --ckpt <path.pt> \
+    --target-return 8 --episodes 100 --randomize-start
+python scripts/eval_unified.py --algo ppo --ckpt <path.zip> --episodes 30
+```
+
+**统一配置**：`configs/policies/` 下每算法一份 yaml（`model`/`data`/`train`/`eval` 分层），
+`common/config.py` 支持占位符展开与点路径覆盖。**公共工具**：
+`common/eval_utils.py`（评估口径）、`common/logger.py`（统一 `history.json` 日志）、
+`common/visualization.py`（统一画图）、已有的 `common/vision_encoder.py`。
+
+单元测试 14 项通过（接口强制/配置/工厂/各适配器 predict）；端到端统一 CLI 已验证
+IQL/DT/PPO 输出格式一致。设计详见
+[`docs/POLICY_INTERFACE_DESIGN.md`](docs/POLICY_INTERFACE_DESIGN.md)。
+
+---
+
+## 11. 后续规划
 
 在同一数据集与评估协议下继续扩展策略谱系，保证横向可比：
 
