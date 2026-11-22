@@ -85,8 +85,13 @@ class DTSequenceDataset:
         for t in ds.trajectories:
             key = "images" if self.obs_type == "vision" else "states"
             obs = np.asarray(t[key])
-            # 视觉保留 uint8 原图（惰性 /255），状态直接 float32
-            if self.obs_type != "vision":
+            # 本次优化：视觉帧在构建时一次性转 float32 [0,1] 缓存。
+            # 原惰性方案每步 sample_batch 都要为 128×K×84×84×3 重复分配并 /255，
+            # 单核 Python 循环成为瓶颈（并行时尤其明显）。预缓存约 1GB，250GB 内存
+            # 完全可容纳，采样只需切片拷贝，显著加速视觉训练。
+            if self.obs_type == "vision":
+                obs = obs.astype(np.float32) / 255.0
+            else:
                 obs = obs.astype(np.float32)
             acts = np.asarray(t["actions"], dtype=np.float32)   # (T,4)
             rtg = compute_rtg(t["rewards"], self.gamma)         # (T,)
@@ -122,8 +127,8 @@ class DTSequenceDataset:
         if L >= K:
             sl = slice(t0, t0 + K)
             src = ep["obs"][sl]
-            states[:] = src.astype(np.float32) / 255.0 if self.obs_type == "vision" \
-                else src
+            # 视觉帧在 _build 已转 float32 [0,1]，这里直接拷贝
+            states[:] = src
             actions[:] = ep["acts"][sl]
             rtg[:, 0] = ep["rtg"][sl]
             tarr[:] = np.arange(t0, t0 + K)
@@ -131,8 +136,7 @@ class DTSequenceDataset:
         else:
             pad = K - L
             src = ep["obs"]
-            states[pad:] = src.astype(np.float32) / 255.0 if self.obs_type == "vision" \
-                else src
+            states[pad:] = src
             actions[pad:] = ep["acts"]
             rtg[pad:, 0] = ep["rtg"]
             tarr[pad:] = np.arange(L)
@@ -145,15 +149,43 @@ class DTSequenceDataset:
                 "timesteps": t, "mask": m}
 
     def sample_batch(self, batch_size):
+        """向量化批量采样：预分配 batch 缓冲，逐样本切片写入。
+
+        本次优化：原实现为每个样本调用 _fetch 分配临时数组再 np.stack，
+        视觉 (20,84,84,3) 的 128 次分配+堆叠是主要瓶颈。这里一次分配、
+        原地填充，避免大量临时对象与 stack 拷贝。
+        """
         idx = self.rng.integers(0, len(self), size=batch_size)
-        items = [self._fetch(int(i)) for i in idx]
-        return {
-            "states": np.stack([x[0] for x in items]),
-            "actions": np.stack([x[1] for x in items]),
-            "rtg": np.stack([x[2] for x in items]),
-            "timesteps": np.stack([x[3] for x in items]),
-            "mask": np.stack([x[4] for x in items]),
-        }
+        K = self.K
+        if self.obs_type == "vision":
+            states = np.zeros((batch_size, K, 84, 84, 3), dtype=np.float32)
+        else:
+            states = np.zeros((batch_size, K, self.episodes[0]["obs"].shape[1]),
+                              dtype=np.float32)
+        actions = np.zeros((batch_size, K, 4), dtype=np.float32)
+        rtg = np.zeros((batch_size, K, 1), dtype=np.float32)
+        tarr = np.zeros((batch_size, K), dtype=np.int64)
+        mask = np.ones((batch_size, K), dtype=np.float32)
+        arange_K = np.arange(K)
+        for j, i in enumerate(idx):
+            ep_idx, t0 = self.index[int(i)]
+            ep = self.episodes[ep_idx]
+            L = ep["length"]
+            if L >= K:
+                sl = slice(t0, t0 + K)
+                states[j] = ep["obs"][sl]
+                actions[j] = ep["acts"][sl]
+                rtg[j, :, 0] = ep["rtg"][sl]
+                tarr[j] = arange_K + t0
+            else:
+                pad = K - L
+                states[j, pad:] = ep["obs"]
+                actions[j, pad:] = ep["acts"]
+                rtg[j, pad:, 0] = ep["rtg"]
+                tarr[j, pad:] = np.arange(L)
+                mask[j, :pad] = 0.0
+        return {"states": states, "actions": actions, "rtg": rtg,
+                "timesteps": tarr, "mask": mask}
 
     def stats(self):
         return {

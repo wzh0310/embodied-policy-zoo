@@ -94,7 +94,8 @@ class DecisionTransformer(nn.Module):
     def __init__(self, obs_type="state", K=20, d_model=128, n_heads=4,
                  n_layers=3, dim_feedforward=256, dropout=0.1, action_dim=4,
                  state_dim=13, features_dim=256, max_timestep=4096,
-                 pre_norm=True, shift_action_input=True):
+                 pre_norm=True, shift_action_input=True,
+                 action_norm=False, action_mean=None, action_std=None):
         super().__init__()
         self.obs_type = obs_type
         self.K = int(K)
@@ -105,6 +106,19 @@ class DecisionTransformer(nn.Module):
         # 避免 a_t 通过输入 token 的残差连接被自身读到（平凡复制），
         # 同时保留动作历史供后续步决策。与 eval_dt 的上下文构造一致。
         self.shift_action_input = bool(shift_action_input)
+
+        # --- 动作归一化（可选，对外部评估接口透明）---
+        # 环境动作本身在 [-1,1]，但分布均值明显偏移（实测 dim0 均值 0.67）。
+        # z-score 化让回归目标零均值单位方差，梯度尺度更稳；推理端再反归一化
+        # 回 [-1,1]，因此 eval_dt.denorm_action 与外部接口无需改动。
+        self.action_norm = bool(action_norm)
+        am = np.zeros(action_dim, dtype=np.float32) if action_mean is None \
+            else np.asarray(action_mean, dtype=np.float32)
+        ast = np.ones(action_dim, dtype=np.float32) if action_std is None \
+            else np.asarray(action_std, dtype=np.float32)
+        ast = np.clip(ast, 1e-3, None)  # 防止方差塌陷除零
+        self.register_buffer("action_mean", torch.as_tensor(am))
+        self.register_buffer("action_std", torch.as_tensor(ast))
 
         # --- 状态特征：复用 IQL/PPO 共享编码器（视觉 NatureCNN 或状态 MLP）---
         self.state_encoder = make_feature_encoder(
@@ -151,7 +165,10 @@ class DecisionTransformer(nn.Module):
             n_layers=n_layers, dim_feedforward=dim_feedforward,
             dropout=dropout, action_dim=action_dim, state_dim=state_dim,
             features_dim=features_dim, max_timestep=max_timestep,
-            pre_norm=pre_norm, shift_action_input=self.shift_action_input)
+            pre_norm=pre_norm, shift_action_input=self.shift_action_input,
+            action_norm=self.action_norm,
+            action_mean=self.action_mean.cpu().numpy().tolist(),
+            action_std=self.action_std.cpu().numpy().tolist())
 
     # ------------------------------------------------------------------
     def _embed_states(self, states):
@@ -220,6 +237,10 @@ class DecisionTransformer(nn.Module):
                 (torch.zeros_like(actions[:, :1]), actions[:, :-1]), dim=1)
         else:
             act_in = actions
+        # 动作归一化：输入 token 与回归目标都做 z-score，eval 端推理后再还原。
+        if self.action_norm:
+            act_in = (act_in - self.action_mean) / self.action_std
+            actions = (actions - self.action_mean) / self.action_std
         pred = self(states, act_in, rtg, t, mask)
         diff = (pred - actions) ** 2
         per_dim = (diff * mask.unsqueeze(-1)).sum(dim=(0, 2))
@@ -255,8 +276,50 @@ class DecisionTransformer(nn.Module):
         device = next(self.parameters()).device
         states, actions, rtg, t, m = (x.to(device) for x in
                                       (states, actions, rtg, t, m))
+        if self.action_norm:
+            actions = (actions - self.action_mean) / self.action_std
         pred = self(states, actions, rtg, t, m)
-        return pred[0, -1].cpu().numpy()
+        a = pred[0, -1].cpu().numpy()
+        if self.action_norm:
+            a = a * self.action_std.cpu().numpy() + self.action_mean.cpu().numpy()
+        return a
+
+    def load_encoder_weights(self, path, strict_size=True):
+        """从外部权重加载共享编码器主干（用于视觉预训练迁移/冻结微调）。
+
+        支持两类权重：
+          1) IQL 检查点：顶层 ``encoder`` 为 OrderedDict（NatureCNN 主干）；
+          2) 本 DT 检查点：``model`` 为完整 state_dict，取 state_encoder.*。
+        只加载形状匹配的键；返回 (加载数, 跳过数)。
+        """
+        ck = torch.load(path, map_location="cpu", weights_only=False)
+        device = next(self.parameters()).device
+        src = None
+        if "encoder" in ck and isinstance(ck["encoder"], dict):
+            src = ck["encoder"]           # IQL: 裸 encoder state_dict
+        elif "model" in ck:
+            src = {k[len("state_encoder."):]: v
+                   for k, v in ck["model"].items()
+                   if k.startswith("state_encoder.")}
+        if not src:
+            raise ValueError("权重中没有可迁移的编码器: %s" % path)
+        own = self.state_encoder.state_dict()
+        loaded, skipped = 0, 0
+        tgt = {}
+        for k, v in src.items():
+            if k in own and tuple(v.shape) == tuple(own[k].shape):
+                tgt[k] = v.to(device)
+                loaded += 1
+            else:
+                skipped += 1
+        self.state_encoder.load_state_dict(tgt, strict=False)
+        return loaded, skipped
+
+    def freeze_encoder(self, freeze=True):
+        """冻结/解冻共享编码器主干（前 1w 步冻结，之后微调用）。"""
+        for p in self.state_encoder.parameters():
+            p.requires_grad_(not freeze)
+        return int(sum(p.numel() for p in self.state_encoder.parameters()))
 
     def save(self, path, step=0, extra=None):
         torch.save({"model": self.state_dict(), "config": self.config,
@@ -267,7 +330,20 @@ class DecisionTransformer(nn.Module):
         if device is None:
             device = "cuda" if torch.cuda.is_available() else "cpu"
         ckpt = torch.load(path, map_location=device, weights_only=False)
-        model = cls(**ckpt["config"]).to(device)
-        model.load_state_dict(ckpt["model"])
+        cfg = dict(ckpt["config"])
+        # 向后兼容：旧版权重没有 action_norm / action_mean / action_std。
+        # 缺失时退化为不归一化（action_norm=False，均值0/方差1），与旧行为一致。
+        legacy = ("action_mean" not in ckpt["model"] or
+                  "action_std" not in ckpt["model"])
+        if legacy:
+            cfg["action_norm"] = False
+        model = cls(**cfg).to(device)
+        missing, unexpected = model.load_state_dict(ckpt["model"], strict=False)
+        # 只允许缺失归一化缓冲区；其他缺失键视为真正不兼容
+        allowed_missing = {"action_mean", "action_std"} if legacy else set()
+        real_missing = [k for k in missing if k not in allowed_missing]
+        if real_missing or unexpected:
+            raise RuntimeError("DT 权重不兼容: missing=%s unexpected=%s" %
+                               (real_missing, list(unexpected)))
         model.eval()
         return model, ckpt
