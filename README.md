@@ -22,7 +22,8 @@
 - [5. 实验结果](#5-实验结果)
 - [6. 效果演示](#6-效果演示)
 - [7. 在线强化学习](#7-在线强化学习)
-- [8. 后续规划](#8-后续规划)
+- [8. 离线强化学习（IQL）](#8-离线强化学习iql)
+- [9. 后续规划](#9-后续规划)
 - [附录：仓库结构与文档索引](#附录仓库结构与文档索引)
 
 ---
@@ -356,12 +357,40 @@ python scripts/compose_vision_demo.py --slow-factor 4.0
 3. **不要自己从零实现 PPO**：SB3 的实现经工业界验证，稳定性与效率远高于手写版本；核心工作是环境适配、调参与实验分析，而非重复造轮子。
 4. **注意训练算力开销**：视觉 RL 训练 CPU 占用较高，后台运行时限制线程数（如 `OMP_NUM_THREADS=4`），避免影响日常用机。
 
-## 8. 后续规划
+## 8. 离线强化学习（IQL）
+
+在混合质量离线数据集（expert 50 / medium 100 / random 50，共 8527 条转移）上实现
+IQL，不与环境交互即可从次优数据中提取更优策略。视觉主干复用 PPO 的 NatureCNN
+（`common/vision_encoder.py`，features_dim=256），保证与在线算法对比公平。
+
+**核心文件**：`algos/iql/{iql,replay_buffer,train_iql,eval_iql,infer_iql}.py`；
+理论见 [`docs/IQL_THEORY.md`](docs/IQL_THEORY.md)，实现细节见
+[`docs/IQL_IMPLEMENTATION_REPORT.md`](docs/IQL_IMPLEMENTATION_REPORT.md)。
+
+```bash
+source /opt/miniconda3/etc/profile.d/conda.sh && conda activate mujoco
+# 视觉 IQL 训练（5 万步，GPU，每 1000 步评估 10 回合）
+OMP_NUM_THREADS=4 python algos/iql/train_iql.py --obs-type vision \
+    --max-steps 50000 --batch-size 256 --device cuda --eval-every 1000
+# 状态路线消融
+OMP_NUM_THREADS=4 python algos/iql/train_iql.py --obs-type state --max-steps 20000
+# 评估 / 单条轨迹可视化
+python algos/iql/eval_iql.py --ckpt <final_model.pt> --episodes 10
+python algos/iql/infer_iql.py --ckpt <final_model.pt> --seed 5 --out assets/videos/iql_demo.mp4
+```
+
+三大网络（Twin Q / V / 高斯策略）与损失：Q 用 `r+γV(s')` 的 MSE 回归、V 用
+expectile（τ=0.7）拟合 Q 左分位、策略用优势加权 BC（β=3），全程不对 OOD 动作取 max，
+从机理上规避离线 RL 的分布偏移。
+
+---
+
+## 9. 后续规划
 
 在同一数据集与评估协议下继续扩展策略谱系，保证横向可比：
 
 - **强化学习微调**：用 SAC/TD3 在模仿策略基础上在线微调，突破模仿学习上限。
-- **离线 RL**：用 CQL/IQL 利用次优轨迹，缓解分布偏移。
+- ~~**离线 RL**：用 CQL/IQL 利用次优轨迹，缓解分布偏移。~~ IQL 已实现（见第 8 节）；CQL 待扩展。
 - **世界模型**：学习 PushCube 动力学模型，用模型预测辅助长时程规划。
 - **Diffusion Policy**：对比其在多峰动作分布建模上相对 ACT（CVAE）的优劣。
 - **数据扩展**：扩展采集管线至 200+ 条，验证数据量-性能曲线是否继续上升。
