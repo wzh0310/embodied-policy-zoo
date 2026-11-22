@@ -8,9 +8,9 @@
 
 | 属性 | 值 |
 |---|---|
-| 时长 | 9.8 秒 |
+| 时长 | 30.0 秒（原始片段放慢 4 倍，动作更易辨认） |
 | 分辨率 | 448 × 224（左右各 224 × 224 双视角） |
-| 帧数 / 帧率 | 245 帧 / 25 fps，H.264 |
+| 帧数 / 帧率 | 751 帧 / 25 fps，H.264 |
 | 编码 | libx264 + yuv420p + faststart |
 
 **内容**：4 个真实视觉 PPO 回合，每帧由策略逐帧推理（4 帧堆叠输入，非开环回放），
@@ -36,7 +36,8 @@
 **复现**：
 ```bash
 python scripts/record_vision_ppo_demo.py --success-ids 5 7 --failure-ids 0 2 --device cuda
-# 再用 ffmpeg 将 results/videos/.clips/vision_ppo/0*.mp4 顺序拼接成片
+# 放慢并拼接成片（默认 4 倍慢放，可用 --slow-factor 调整）
+python scripts/compose_vision_demo.py --slow-factor 4.0
 ```
 
 ## 2. 训练曲线对比图
