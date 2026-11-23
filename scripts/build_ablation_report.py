@@ -68,7 +68,7 @@ L.append("3. 在训练阶段配合域随机化（已实现光照/颜色注入）
 L.append("")
 L.append("原始数据：`results/metrics/generalization/FRAME_STACK_ABLATION.json`（含逐场景成败序列）。")
 L.append("")
-p = REPO / "docs" / "FRAME_STACK_ABLATION_REPORT.md"
+p = REPO / "docs" / "帧堆叠消融实验报告.md"
 p.write_text("\n".join(L), encoding="utf-8")
 print("report ->", p)
 print("ABlation_report_done")

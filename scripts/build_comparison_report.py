@@ -3,7 +3,7 @@
 
 输出：
   results/metrics/COMPARISON_TABLE.json
-  docs/COMPARISON_REPORT.md
+  docs/对比实验数据整理与分析报告.md
 
 口径说明写在报告里，避免把不同评估协议的数字混为一谈。
 """
@@ -125,7 +125,7 @@ def main():
     L.append("  状态 PPO 为固定位姿 200 回合随机采样（确定性评估 0%）；")
     L.append("  视觉 PPO 为最优 checkpoint 的 300 回合复核。**不宜直接横比小数点后的差异**。")
     L.append("- 泛化成功率是唯一严格可比的列：三组读取同一份 50 场景文件、同样的 50 步上限、")
-    L.append("  同样的 3 cm 成功半径（见 `GENERALIZATION_REPORT.md`）。")
+    L.append("  同样的 3 cm 成功半径（见 `泛化性测试实验报告.md`）。")
     L.append("- ACT 是离线模仿学习，“交互步数”不适用；其成本应表述为专家演示条数与训练步数。")
     L.append("")
     L.append("## 2. 模仿学习 vs 强化学习：优劣势分析")
@@ -197,7 +197,7 @@ def main():
     L.append("  呈现“IL 分布内高效、RL 分布外更稳”的对比；三组均未达到 70% 目标，")
     L.append("  主要瓶颈是动作粒度与成功半径的匹配，而非学习范式本身。")
     L.append("")
-    out_md = REPO / "docs" / "COMPARISON_REPORT.md"
+    out_md = REPO / "docs" / "对比实验数据整理与分析报告.md"
     out_md.write_text("\n".join(L), encoding="utf-8")
     print("table ->", out_json)
     print("report ->", out_md)

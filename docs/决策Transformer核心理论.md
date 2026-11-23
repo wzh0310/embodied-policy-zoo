@@ -44,7 +44,7 @@ ACT 与 DT 都属于 Transformer 序列建模，但目标与输入结构不同�
 |---|---|---|
 | 任务定位 | 模仿学习（IL），复现专家 | 离线 RL，从混合质量数据提炼策略 |
 | 数据来源 | 仅专家演示 | 专家 + 中等 + 随机混合数据 |
-|  conditioning 变量 | 无显式回报条件 | 显式 return-to-go 回报目标 |
+|  条件变量 | 无显式回报条件 | 显式 return-to-go 回报目标 |
 | 输出形式 | **动作分块（chunk）**，一次预测 K 步动作 | 自回归单步动作，逐步生成 |
 | 主干 | Transformer Encoder（CVAE 风格） | GPT（Transformer Decoder，因果掩码） |
 | 训练目标 | 重建专家动作序列 + KL 正则 | 下一动作 MSE/CE（监督学习） |

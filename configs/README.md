@@ -42,5 +42,5 @@
 ## 结果与报告
 
 实验结果见 [`../results/README.md`](../results/README.md)，完整分析见
-[`../docs/TUNING_REPORT.md`](../docs/TUNING_REPORT.md) 与
-[`../docs/CHUNK_ABLATION_REPORT.md`](../docs/CHUNK_ABLATION_REPORT.md)。
+[`../docs/问题分析与针对性调优报告.md`](../docs/问题分析与针对性调优报告.md) 与
+[`../docs/ACT动作分块消融报告.md`](../docs/ACT动作分块消融报告.md)。

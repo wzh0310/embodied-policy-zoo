@@ -13,5 +13,5 @@
 设计约定：所有 wrapper 只作用于训练侧，不改变环境本体与评估/推理行为；视觉预处理
 由环境输出 CHW float32 [0,1]，故 SB3 侧统一 normalize_images=False。
 
-完整使用说明见 docs/RL_USAGE_GUIDE.md，实验结果见 docs/COMPARISON_REPORT.md。
+完整使用说明见 docs/在线强化学习使用指南.md，实验结果见 docs/对比实验数据整理与分析报告.md。
 """

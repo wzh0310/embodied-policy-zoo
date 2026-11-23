@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """IQL 三大网络与损失函数（离线强化学习，不与环境交互更新价值）。
 
-实现要点（与 docs/IQL_THEORY.md 一一对应）：
+实现要点（与 docs/IQL核心理论与视觉适配架构.md 一一对应）：
   * TwinQNetwork: 两个独立 Q 头，输入 [状态特征 z ; 动作 a]，各输出标量 Q。
   * ValueNetwork: 输入 z，输出标量 V。
   * GaussianPolicy: 输入 z，输出对角高斯的均值与 log 标准差；因动作位于

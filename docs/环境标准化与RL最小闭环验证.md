@@ -65,7 +65,7 @@
 
 ## 3. 产出
 
-- `scripts/verify_sb3_env.py`：向量化适配 + 随机基线（见 `SB3_SETUP_REPORT.md`）
+- `scripts/verify_sb3_env.py`：向量化适配 + 随机基线（见 `SB3环境搭建验证报告.md`）
 - `scripts/verify_sb3_ppo_closedloop.py`：SB3 二次验证 + PPO 100 步闭环
 - `results/metrics/RANDOM_POLICY_BASELINE.json`
 - `results/metrics/SB3_PPO_SMOKE.json`

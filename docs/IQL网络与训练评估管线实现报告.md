@@ -15,7 +15,7 @@
 | `algos/iql/train_iql.py` | 离线训练主循环（V→Q→π 依次更新），每 1000 步评估，检查点 + 损失/评估曲线 |
 | `algos/iql/eval_iql.py` | 环境评估（10 回合成功率/奖励），检查点加载，动作反归一化 |
 | `algos/iql/infer_iql.py` | 单条轨迹推理，输出逐帧 JSON + 双视角 MP4 |
-| `docs/IQL_IMPLEMENTATION_REPORT.md` | 本报告 |
+| `docs/IQL网络与训练评估管线实现报告.md` | 本报告 |
 
 ## 2. 公共组件抽取（复用 PPO 编码器）
 
@@ -36,7 +36,7 @@ Conv(C,32,k8,s4) → Conv(32,64,k4,s2) → Conv(64,64,k3,s1) → Flatten → Lin
 
 ## 3. 三大网络与损失函数
 
-实现严格对齐 `docs/IQL_THEORY.md`：
+实现严格对齐 `docs/IQL核心理论与视觉适配架构.md`：
 
 1. **TwinQNetwork**：两个独立 MLP，输入 `[z; a]`（256+4 维）各输出标量 Q，`min_q` 取
    较小值抑制过高估计。

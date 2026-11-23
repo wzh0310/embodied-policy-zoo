@@ -34,7 +34,7 @@ def _load(path):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out-json", default=str(RAW_DIR / "GENERALIZATION_SUMMARY.json"))
-    ap.add_argument("--out-md", default=str(REPO / "docs" / "GENERALIZATION_REPORT.md"))
+    ap.add_argument("--out-md", default=str(REPO / "docs" / "泛化性测试实验报告.md"))
     args = ap.parse_args()
 
     results = {}

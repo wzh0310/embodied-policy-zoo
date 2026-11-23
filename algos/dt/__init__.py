@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Decision Transformer 序列建模离线 RL 模块。
 
-  * docs/DT_THEORY.md            序列建模理论、与 ACT 异同、四个关键技术点
+  * docs/决策Transformer核心理论.md            序列建模理论、与 ACT 异同、四个关键技术点
   * sequence_dataset.py          按回合切分、RTG 自动计算的 DT 序列数据加载器
   * decision_transformer.py      四嵌入 + ACT 风格因果 Transformer + 动作头
   * train_dt.py / eval_dt.py     离线训练主循环 / 目标回报条件自回归评估

@@ -6,7 +6,7 @@
 ## 1. 算法与输入管线
 
 - **观测**：`obs_mode='rgb'`，几何代理离屏渲染的 84×84 灰度图，CHW + float32 [0,1]
-  （训练档 ~482fps，见 `docs/VISION_PIPELINE_REPORT.md`）。
+  （训练档 ~482fps，见 `docs/视觉观测管线工程化报告.md`）。
 - **帧堆叠**：`VecFrameStack(n_stack=4, channels_order='first')`，观测由 (1,84,84) 变为
   (4,84,84)，为策略提供运动时序信息（立方体与末端的移动方向）。
 - **主干**：显式指定 `NatureCNN`（`features_dim=256`），首层卷积自动适配 4 输入通道。
@@ -45,6 +45,6 @@
   NVIDIA 设备（`/dev/nvidia*`）与 `/dev/dri`。容器实际具备 RTX A6000 GPU，问题只是
   `mujoco` 环境 torch 为 cu132 与驱动 12.4 不匹配。修复为 `torch 2.6.0+cu124` 后，
   `device=cuda` 实测 **209 fps**（1 万步 48 秒），相比 CPU（6 fps / 1667 秒）提速约
-  **35 倍**。默认 200 万步配置约需 2.7 小时，已完全可行。详见 `docs/GPU_ACCELERATION_FIX.md`。
+  **35 倍**。默认 200 万步配置约需 2.7 小时，已完全可行。详见 `docs/GPU加速可用性纠正与修复.md`。
 - **与模仿学习对比**：本脚本产出视觉策略权重，可在统一 50 回合评估协议下与 ACT/BC、
   状态 PPO 横向对比（后续实验）。动作空间一致保证对比公平。

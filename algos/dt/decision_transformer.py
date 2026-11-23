@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Decision Transformer：把离线 RL 变成回报条件的因果序列建模。
 
-序列组织（与 docs/DT_THEORY.md 一致）
+序列组织（与 docs/决策Transformer核心理论.md 一致）
 -------------------------------------
 每个时间步 t 产生 3 个 token，顺序为 ``R_t, s_t, a_t``，整个上下文展开为
 ``R_1, s_1, a_1, R_2, s_2, a_2, ...``，长度 3K。四路嵌入相加：

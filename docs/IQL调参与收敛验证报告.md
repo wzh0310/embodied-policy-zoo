@@ -83,7 +83,7 @@
   （随机起点评估选项）。
 - 收敛模型：`outputs/iql/expert_only/checkpoints/iql_10000.pt`（62%）及更长训练检查点。
 - 训练曲线日志：`outputs/iql_*/history.json` + `loss_curves.png` / `eval_curves.png`。
-- 实现与调参文档：`docs/IQL_IMPLEMENTATION_REPORT.md`、`docs/IQL_TUNING_REPORT.md`。
+- 实现与调参文档：`docs/IQL网络与训练评估管线实现报告.md`、`docs/IQL调参与收敛验证报告.md`。
 
 ## 6. 一键复现最佳配置
 
