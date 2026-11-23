@@ -15,3 +15,6 @@ results/videos/.clips/
 
 # MuJoCo 物理仿真警告日志（评估时自动生成）
 MUJOCO_LOG.TXT
+
+# 样本效率消融用数据子集（make_subset.py 从原始数据派生，120MB，不入库）
+data/subsets/
