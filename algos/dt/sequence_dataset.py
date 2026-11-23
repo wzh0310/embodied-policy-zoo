@@ -6,7 +6,7 @@
   return_to_go (K,1) / state (K,3,84,84) 或 (K,13) / action (K,4)
 并附带 timesteps (K,) 与 mask (K,)（不足 K 的回合左侧 padding，mask=0）。
 
-关键约束（与 docs/决策Transformer核心理论.md 一一对应）：
+关键约束（与 docs/DT实现与调优报告.md 一一对应）：
   1) 序列片段不跨回合——回合边界是独立初始状态，拼接会引入伪时间转移。
   2) RTG 从每回合真实奖励反向累加：RTG[t] = Σ_{t'>=t} r_t'（无折扣，与 DT 原论文一致）。
   3) 图像归一化与训练侧一致（uint8 /255 -> float32 [0,1]），状态保持 float32。

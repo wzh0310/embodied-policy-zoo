@@ -45,5 +45,5 @@ python scripts/run.py eval --checkpoint ${OUTPUTS_DIR}/act_chunk40/checkpoints/0
 
 ## 5. 深入阅读
 
-- [ACT动作分块消融报告](ACT动作分块消融报告.md) / [ACT模仿学习适配指南](ACT模仿学习适配指南.md)
-- [基础训练调优报告](基础训练调优报告.md) / [数据量消融实验报告](数据量消融实验报告.md)
+- [ACT适配与踩坑指南](ACT适配与踩坑指南.md) / [ACT调优与失败分析](ACT调优与失败分析.md)
+- [ACT动作分块消融报告](ACT动作分块消融报告.md) / [数据量消融实验报告](数据量消融实验报告.md)

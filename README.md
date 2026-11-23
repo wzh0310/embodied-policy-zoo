@@ -187,7 +187,7 @@ python scripts/run.py record --checkpoint ../outputs/act_chunk40/checkpoints/004
 | PPO-state | 0% | −1.86 | 在线 10 万步（基准口径） |
 | PPO-vision | 0% | −2.49 | 基准口径；旧协议最优 checkpoint 43.7% |
 
-三条对比维度（详见[对比实验数据整理与分析报告](docs/对比实验数据整理与分析报告.md)）：
+三条对比维度（详见[统一基准对比报告](docs/统一基准对比报告.md)）：
 
 - **性能**：离线 RL（IQL/DT 55%）> 模仿学习（ACT 33%/BC 26%，同一口径单独评估）
   > 在线 RL。
@@ -212,8 +212,8 @@ episode（488 帧）上计算。
 
 **反直觉洞察**：BC 的单帧动作 MSE 反而略低，说明 ACT 的优势不在单帧拟合精度，
 而在分块规划带来的轨迹连贯性——与 chunk 消融中 ACT 方向翻转率降至 0 的结论相互印证。
-详见 [`docs/BC基线对比报告.md`](docs/BC基线对比报告.md) 与
-[`docs/标准化评估与量化结果.md`](docs/标准化评估与量化结果.md)。
+详见 [`docs/ACT与BC定量对比报告.md`](docs/ACT与BC定量对比报告.md) 与
+[`docs/ACT与BC定量对比报告.md`](docs/ACT与BC定量对比报告.md)。
 
 ### 5.2 训练曲线
 
@@ -243,7 +243,7 @@ BC@4000=42% 与主评估交叉验证一致。
 
 基线失败中"推偏/方向控制不准"占主导（含过推类共 95.2%），把立方体初始偏移从 ±3cm
 缩窄到 ±1cm 成功率仍仅 26.7%——瓶颈是模型方向控制能力，而非初始分布难度。
-详见 [`docs/失败案例分析与调优方向报告.md`](docs/失败案例分析与调优方向报告.md)。
+详见 [`docs/ACT调优与失败分析.md`](docs/ACT调优与失败分析.md)。
 
 ---
 
@@ -264,7 +264,7 @@ BC@4000=42% 与主评估交叉验证一致。
 | 成功回合 | 策略单视角成功 rollout | [`success_rollout.mp4`](assets/videos/success_rollout.mp4) |
 | 专家演示 | 采集的专家推动轨迹 | [`expert_demo.mp4`](assets/videos/expert_demo.mp4) |
 
-说明见 [`docs/项目演示视频报告.md`](docs/项目演示视频报告.md)。
+说明见 [`docs/演示素材索引.md`](docs/演示素材索引.md)。
 
 ---
 
@@ -308,7 +308,7 @@ python scripts/verify_vision_pipeline.py
 环境基座：标准化环境 `PushCube-v0` 与 SB3 完全兼容——`SubprocVecEnv` 4 并行采样加速
 （含 RGB 场景 **2.99×**、状态场景 **2.12×**），`env_checker` 双验证通过，
 `MUJOCO_GL=egl` headless 渲染正常。随机策略基线（10 回合）平均奖励 -3.1491、成功率 0%。
-详见 [`SB3环境搭建验证报告.md`](docs/SB3环境搭建验证报告.md)、[`环境标准化与RL最小闭环验证.md`](docs/环境标准化与RL最小闭环验证.md)。
+详见 [`SB3环境搭建与闭环验证.md`](docs/SB3环境搭建与闭环验证.md)、[`SB3环境搭建与闭环验证.md`](docs/SB3环境搭建与闭环验证.md)。
 
 ### 7.3 训练命令
 
@@ -348,12 +348,12 @@ python scripts/compose_vision_demo.py --slow-factor 4.0
 与训练量，不虚构数字。结论：**ACT 分布内样本效率最高、泛化落差最大**（60%→16%，-44pp）；
 **视觉 PPO 泛化韧性最好**（绝对成功率也最高，但掉桌 13/50，动作偏激进）；
 状态 PPO 相对历史 3% 的上升来自评估口径差异，不代表泛化提升。
-详见 [`对比实验数据整理与分析报告.md`](docs/对比实验数据整理与分析报告.md)、[`泛化性测试实验报告.md`](docs/泛化性测试实验报告.md)。
+详见 [`统一基准对比报告.md`](docs/统一基准对比报告.md)、[`泛化性测试实验报告.md`](docs/泛化性测试实验报告.md)。
 
 视觉 PPO 全量训练细节：200 万步（GPU 约 2.7 小时）每 10 万步存一次，末期均值 33.3%、
 峰值 45%；全部 checkpoint 逐一评估，最优 180 万步 43.7%（131/300），最终模型末期退化到 5%，
 印证中途取优的必要性。引导奖励量级过大致 value_loss 爆到 348~468 而弃用，稳定配置为
-原始奖励 + lr1e-4 + 数据增强 + clip0.15 + grad-norm0.3。详见 [`视觉PPO全量训练与调优报告.md`](docs/视觉PPO全量训练与调优报告.md)。
+原始奖励 + lr1e-4 + 数据增强 + clip0.15 + grad-norm0.3。详见 [`视觉PPO训练报告.md`](docs/视觉PPO训练报告.md)。
 
 ### 7.5 演示视频与训练曲线
 
@@ -367,7 +367,7 @@ python scripts/compose_vision_demo.py --slow-factor 4.0
 
 视频中左 = `global_cam` 第三人称全景，右 = `top_cam` 策略观测视角（与喂给 CNN 的画面同源），
 每帧标注 SUCCESS / FAILURE 与场景编号；成败与泛化原始数据一致，非开环回放。
-说明见 [`演示素材与可视化图表报告.md`](docs/演示素材与可视化图表报告.md)。
+说明见 [`演示素材索引.md`](docs/演示素材索引.md)。
 
 **训练曲线对比图**（奖励 / 成功率随步数变化，含 70% 目标线）：
 
@@ -393,8 +393,8 @@ IQL，不与环境交互即可从次优数据中提取更优策略。视觉主�
 （`common/vision_encoder.py`，features_dim=256），保证与在线算法对比公平。
 
 **核心文件**：`algos/iql/{iql,replay_buffer,train_iql,eval_iql,infer_iql}.py`；
-理论见 [`docs/IQL核心理论与视觉适配架构.md`](docs/IQL核心理论与视觉适配架构.md)，实现细节见
-[`docs/IQL网络与训练评估管线实现报告.md`](docs/IQL网络与训练评估管线实现报告.md)。
+理论见 [`docs/IQL实现与调参报告.md`](docs/IQL实现与调参报告.md)，实现细节见
+[`docs/IQL实现与调参报告.md`](docs/IQL实现与调参报告.md)。
 
 ```bash
 source /opt/miniconda3/etc/profile.d/conda.sh && conda activate mujoco
@@ -414,7 +414,7 @@ expectile（τ）拟合 Q 高分位、策略用优势加权 BC（β），全程�
 
 **调参与收敛**：τ=0.8 / β=1.0 / lr=1e-4（编码器取 1/10）+ 专家数据最佳，
 100 回合随机起点评估 **55%**（目标 75% 未达，如实标注）；random 数据严重拖累策略。
-详见 [`docs/IQL调参与收敛验证报告.md`](docs/IQL调参与收敛验证报告.md)。
+详见 [`docs/IQL实现与调参报告.md`](docs/IQL实现与调参报告.md)。
 评估务必带 `--randomize-start`（固定起点会让成功率二值化为 0/100）。
 
 最佳配置复现：
@@ -433,7 +433,7 @@ python algos/iql/eval_iql.py --ckpt <ckpt> --episodes 100 --randomize-start
 从序列建模视角做离线 RL：把轨迹展开成 (return-to-go, state, action) token 序列，
 用 GPT 式因果 Transformer 自回归预测动作，跳过值函数与 TD bootstrap。与 ACT 同属
 Transformer 序列建模，但 DT 以回报目标为条件、单步自回归生成；ACT 以动作分块重建
-专家行为。理论详见 [`docs/决策Transformer核心理论.md`](docs/决策Transformer核心理论.md)。
+专家行为。理论详见 [`docs/DT实现与调优报告.md`](docs/DT实现与调优报告.md)。
 
 **序列数据加载器**：`algos/dt/sequence_dataset.py` 按回合切分混合数据集，生成长度 K
 的连续片段（不跨回合），自动反向累加 return_to_go，配合时间步索引与 padding mask；
@@ -463,7 +463,7 @@ python algos/dt/eval_dt.py --ckpt <final_model.pt> --episodes 30 \
     --target-return 8 --randomize-start --record-trace --out dt_eval.json
 ```
 
-实现细节与验证见 [`docs/决策Transformer实现报告.md`](docs/决策Transformer实现报告.md)。
+实现细节与验证见 [`docs/DT实现与调优报告.md`](docs/DT实现与调优报告.md)。
 
 **初步结果**：GPU（RTX A6000）训练 2 万步，状态路线 + 目标回报标定（target=8）
 达 **47% 成功率**（100 回合随机起点，平均奖励 +4.10），评估 JSON 见
@@ -491,7 +491,7 @@ python algos/dt/eval_dt.py --ckpt <final_model.pt> --episodes 30 \
 缓解；② 预训练视觉编码器"冻结有用、微调有害"；③ 训练内评估目标需与标定值一致，
 否则严重低估（target=11 时仅 0–20%，实际 target=8 达 47–52%）。70% 目标未达成，
 根因是离线数据规模有限。详见
-[`docs/DT_TUNING_AND_对比实验数据整理与分析报告.md`](docs/DT_TUNING_AND_对比实验数据整理与分析报告.md)，
+[`docs/DT实现与调优报告.md`](docs/DT实现与调优报告.md)，
 对比脚本 `scripts/compare_offline.py`、曲线脚本 `scripts/plot_offline_curves.py`。
 
 ---
@@ -578,38 +578,33 @@ embodied-policy-zoo/
 
 | 文档 | 内容 |
 |---|---|
-| `docs/ACT模仿学习适配指南.md` | 数据规范 / 环境接入 / 常见报错 / 超参数速查 |
-| `docs/ACT训练踩坑与适配记录.md` | 字段映射与踩坑记录 |
-| `docs/全量数据训练与评估体系.md` | 全量训练与评估体系 |
-| `docs/失败案例分析与调优方向报告.md` | 失败案例分析与优化方向 |
-| `docs/问题分析与针对性调优报告.md` | 完整调优实验（含消融数据） |
-| `docs/基础训练调优报告.md` | 性能调优研究 |
-| `docs/ACT动作分块消融报告.md` | chunk 全量消融 |
-| `docs/BC基线对比报告.md` | BC 基线公平对比 |
-| `docs/标准化评估与量化结果.md` | 标准化评估与量化对比 |
-| `docs/数据量消融实验报告.md` | 数据量消融 |
-| `docs/项目演示视频报告.md` | 演示视频说明 |
-| `docs/项目复盘踩坑记录.md` | 项目复盘与后续铺垫 |
-| `docs/SB3环境搭建验证报告.md` | SB3 依赖安装 / 向量化适配 / 随机策略基线 |
-| `docs/视觉PPO训练脚本报告.md` | 端到端视觉 PPO（CnnPolicy+NatureCNN+4 帧堆叠，200 万步配置，1 万步验证） |
-| `docs/视觉PPO全量训练与调优报告.md` | 视觉 PPO 200 万步全量训练与调优（最优 180 万步 43.7%，曲线与 checkpoint 取优） |
-| `docs/GPU加速可用性纠正与修复.md` | GPU 可用性纠正与视觉 PPO 性能修复（torch cu132→cu124，CPU 6fps→GPU 209fps，35 倍提速） |
-| `docs/视觉观测管线工程化报告.md` | 视觉观测管线（两档离屏渲染/几何代理 482fps/三类问题修复/目录解耦） |
-| `docs/环境标准化与RL最小闭环验证.md` | 环境 API 合规校验 / SB3 二次验证 / PPO 最小闭环 |
-| `docs/状态PPO训练与评估.md` | 状态 PPO 训练/评估脚本 + 学习信号快速验证 |
-| `docs/状态PPO收敛调优与可视化报告.md` | 训练收敛调优 / 90%目标分析 / 推理可视化视频 |
-| `docs/在线强化学习使用指南.md` | 在线 RL 使用指南（算法原理 / 快速上手 / 训练命令 / 避坑） |
-| `docs/对比实验数据整理与分析报告.md` | 三维度量化对比与模仿学习 vs RL 结论分析 |
-| `docs/泛化性测试实验报告.md` | 50 个统一随机场景的泛化性测试 |
-| `docs/帧堆叠消融实验报告.md` | 帧堆叠时序上下文消融（k=1/2/4） |
-| `docs/演示素材与可视化图表报告.md` | 视觉 PPO 演示视频与训练曲线说明 |
+| `docs/项目交接文档.md` | 工作交接文档（完整上下文入口） |
+| `docs/阶段总结.md` | v1.0.0 阶段交付物与核心结论沉淀 |
+| `docs/复现指南.md` | 从零复现全部核心实验（环境 / 命令 / 预期结果） |
 | `docs/算法说明-ACT.md` | ACT 原理 / 超参表 / 调参建议 / 复现命令 |
 | `docs/算法说明-BC.md` | BC 基线（ACT 净增益对照）说明 |
 | `docs/算法说明-IQL.md` | IQL 原理 / 数值稳定三件套 / τ 调参建议 |
 | `docs/算法说明-DT.md` | DT 原理 / target_return 标定方法 / 复现命令 |
 | `docs/算法说明-PPO.md` | PPO 状态/视觉双路线说明与工程避坑 |
-| `docs/复现指南.md` | 从零复现全部核心实验（环境 / 命令 / 预期结果） |
-| `docs/阶段总结.md` | v1.0.0 阶段交付物与核心结论沉淀 |
+| `docs/统一策略接口与公共工具设计.md` | BasePolicy 抽象基类 / 适配器 / 公共工具设计 |
+| `docs/ACT适配与踩坑指南.md` | 数据规范 / 环境接入 / 五个坑 / 超参数速查 |
+| `docs/ACT调优与失败分析.md` | 基线建立 / 失败归因 / 14 组消融 / 数据扩展 |
+| `docs/ACT动作分块消融报告.md` | chunk 全量消融（4~50，最优 40 → 60%） |
+| `docs/ACT与BC定量对比报告.md` | ACT vs BC 控制变量对比（50 固定种子 + 动作 MSE） |
+| `docs/IQL实现与调参报告.md` | IQL 原理/实现/调参/τ 消融（expert-only 55%） |
+| `docs/DT实现与调优报告.md` | DT 原理/实现/调优/IQL 横向对比（追平 55%） |
+| `docs/SB3环境搭建与闭环验证.md` | 环境合规 / SB3 适配 / 随机基线 / 最小闭环 |
+| `docs/状态PPO训练报告.md` | 状态 PPO 训练/调优/推理可视化 |
+| `docs/视觉PPO训练报告.md` | 视觉 PPO 200 万步全量训练与 checkpoint 取优（43.7%） |
+| `docs/在线强化学习使用指南.md` | 在线 RL 使用指南（原理 / 快速上手 / 避坑） |
+| `docs/视觉观测管线工程化报告.md` | 两档离屏渲染 / 几何代理 482fps / 环境解耦 |
+| `docs/GPU加速可用性纠正与修复.md` | torch cu132→cu124 修复（CPU→GPU 35 倍提速） |
+| `docs/统一基准对比报告.md` | 统一协议 / 三维度对比 / IL vs RL 结论分析 |
+| `docs/泛化性测试实验报告.md` | 50 个统一随机场景的泛化性测试 |
+| `docs/数据量消融实验报告.md` | 数据量消融（20/40/63 条） |
+| `docs/帧堆叠消融实验报告.md` | 帧堆叠时序上下文消融（k=1/2/4） |
+| `docs/项目复盘踩坑记录.md` | 项目复盘与后续铺垫 |
+| `docs/演示素材索引.md` | 演示视频与训练曲线图表索引 |
 
 ---
 

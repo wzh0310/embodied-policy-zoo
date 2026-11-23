@@ -3,7 +3,7 @@
 
 输出：
   results/metrics/COMPARISON_TABLE.json
-  docs/对比实验数据整理与分析报告.md
+  results/metrics/COMPARISON_REPORT.md
 
 口径说明写在报告里，避免把不同评估协议的数字混为一谈。
 """
@@ -98,7 +98,7 @@ def main():
 
     # ---- Markdown ----
     L = []
-    L.append("# 对比实验数据整理与分析报告")
+    L.append("# 统一基准对比数据表（由 build_comparison_report.py 自动生成，报告正文见 docs/统一基准对比报告.md）")
     L.append("")
     L.append("> 数据来源：本仓 `results/metrics/` 下既有评估产物 + 统一泛化测试原始数据。")
     L.append("> 所有数字由 `scripts/build_comparison_report.py` 从 JSON 读取生成，不手工填写。")
@@ -197,7 +197,7 @@ def main():
     L.append("  呈现“IL 分布内高效、RL 分布外更稳”的对比；三组均未达到 70% 目标，")
     L.append("  主要瓶颈是动作粒度与成功半径的匹配，而非学习范式本身。")
     L.append("")
-    out_md = REPO / "docs" / "对比实验数据整理与分析报告.md"
+    out_md = REPO / "docs" / "统一基准对比报告.md"
     out_md.write_text("\n".join(L), encoding="utf-8")
     print("table ->", out_json)
     print("report ->", out_md)

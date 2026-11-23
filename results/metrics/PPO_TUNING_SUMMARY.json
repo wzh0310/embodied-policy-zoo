@@ -29,5 +29,5 @@
     "reproducible_success_seeds": [11, 47, 75, 116, 161, 196]
   },
   "target_90pct_achieved": false,
-  "conclusion": "From-scratch PPO on this dense-shaping task plateaus at low single-digit percent success; see docs/状态PPO收敛调优与可视化报告.md for analysis."
+  "conclusion": "From-scratch PPO on this dense-shaping task plateaus at low single-digit percent success; see docs/状态PPO训练报告.md for analysis."
 }

@@ -36,4 +36,4 @@ python scripts/run.py eval --checkpoint ${OUTPUTS_DIR}/bc_baseline/checkpoints/0
 
 ## 5. 深入阅读
 
-- [BC基线对比报告](BC基线对比报告.md)
+- [ACT与BC定量对比报告](ACT与BC定量对比报告.md)

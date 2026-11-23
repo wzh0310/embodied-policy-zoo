@@ -9,7 +9,7 @@
 #   - 评估频率：每 5 epoch ≈ 115 step 评估一次（1 epoch≈23 step），减少环境交互开销
 #   - 离屏渲染：MUJOCO_GL=egl（由启动脚本导出），训练中不启动 WebViewer
 #
-# 真实 API 字段映射见 docs/ACT训练踩坑与适配记录.md
+# 真实 API 字段映射见 docs/ACT适配与踩坑指南.md
 
 # ----------------------------- 运行与产物 -------------------------------
 output_dir: ${OUTPUTS_DIR}/act_push_cube_baseline  # 必须不存在

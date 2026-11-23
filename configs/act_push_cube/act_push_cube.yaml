@@ -3,7 +3,7 @@
 # 来源：pusht-policy-bench/configs/act_pusht.yaml（官方 ACT 模板的本地沉淀版）
 # 适配：le robot 0.7.0（2026 定制版），以容器内真实源码字段为准
 #
-# 与任务描述的字段映射（真实 API 说明，见 docs/ACT训练踩坑与适配记录.md）：
+# 与任务描述的字段映射（真实 API 说明，见 docs/ACT适配与踩坑指南.md）：
 #   dataset_repo_id -> dataset.repo_id + dataset.root（本地路径）
 #   env.name=push_cube -> env.type=push_cube（@EnvConfig.register_subclass）
 #   action_dim=4 -> 由数据集 output_features 自动推断（ACTConfig 无 action_dim 字段）

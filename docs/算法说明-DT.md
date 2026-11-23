@@ -55,6 +55,4 @@ python scripts/eval_unified.py --algo dt \
 
 ## 5. 深入阅读
 
-- [决策Transformer核心理论](决策Transformer核心理论.md) /
-  [决策Transformer实现报告](决策Transformer实现报告.md) /
-  [DT调优与离线算法横向对比报告](DT调优与离线算法横向对比报告.md)
+- [DT实现与调优报告](DT实现与调优报告.md)（原理 / 实现 / 调优 / IQL 横向对比）

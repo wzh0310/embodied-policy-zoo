@@ -51,6 +51,5 @@ python scripts/eval_unified.py --algo iql \
 
 ## 5. 深入阅读
 
-- [IQL核心理论与视觉适配架构](IQL核心理论与视觉适配架构.md) /
-  [IQL调参与收敛验证报告](IQL调参与收敛验证报告.md)
-- τ 消融：《对比实验数据整理与分析报告》第 6 节（`results/metrics/IQL_TAU_ABLATION.json`）
+- [IQL实现与调参报告](IQL实现与调参报告.md)（原理 / 实现 / 调参 / τ 消融）
+- τ 消融：《IQL实现与调参报告》第 5 节（`results/metrics/IQL_TAU_ABLATION.json`）
