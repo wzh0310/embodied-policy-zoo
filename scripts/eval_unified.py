@@ -45,6 +45,15 @@ def main():
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
+    if args.episodes < 1:
+        ap.error("--episodes 必须 >= 1")
+    if args.max_steps < 1:
+        ap.error("--max-steps 必须 >= 1")
+    if args.start_xy_range < 0:
+        ap.error("--start-xy-range 不能为负")
+    if not Path(args.ckpt).exists():
+        ap.error("权重文件不存在: %s" % args.ckpt)
+
     kwargs = {}
     if args.device:
         kwargs["device"] = args.device

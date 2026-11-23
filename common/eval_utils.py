@@ -37,6 +37,16 @@ _META = load_meta()
 ACT_LOW = np.asarray(_META["action"]["low"], dtype=np.float32)
 ACT_HIGH = np.asarray(_META["action"]["high"], dtype=np.float32)
 
+_OBS_TYPES = ("state", "vision")
+
+
+def _check_obs_type(obs_type: str) -> str:
+    """校验 obs_type 取值，拼错立即报错而不是静默走 vision 分支。"""
+    if obs_type not in _OBS_TYPES:
+        raise ValueError(
+            "obs_type 必须是 %s 之一，得到 %r" % (_OBS_TYPES, obs_type))
+    return obs_type
+
 
 def denorm_action(a: np.ndarray) -> np.ndarray:
     """[-1,1] -> 环境原生动作 low + (a+1)/2*(high-low)。"""
@@ -70,7 +80,7 @@ def seed_everything(seed: int) -> None:
 
 def get_obs(env: Any, obs_type: str) -> np.ndarray:
     """取与训练数据同分布的观测。视觉为 HWC float32 [0,1]，状态为 13 维向量。"""
-    if obs_type == "state":
+    if _check_obs_type(obs_type) == "state":
         return np.asarray(env.unwrapped._get_state(), dtype=np.float32)
     rgb = env.unwrapped._offscreen.get_rgb_image(
         preset="train", gray=False, chw=False, normalize=False,
@@ -95,7 +105,7 @@ def get_unified_obs(env: Any, obs_type: str) -> Dict[str, Optional[np.ndarray]]:
       保证 observation.state 不再缺失（修复 ACT 填零的口径偏差）。
     """
     state = np.asarray(env.unwrapped._get_state(), dtype=np.float32)
-    if obs_type == "state":
+    if _check_obs_type(obs_type) == "state":
         return {"state": state, "image": None}
     image = get_obs(env, "vision")
     return {"state": state, "image": image}
@@ -104,6 +114,7 @@ def get_unified_obs(env: Any, obs_type: str) -> Dict[str, Optional[np.ndarray]]:
 def make_eval_env(obs_type: str, randomize_start: bool = False,
                   start_xy_range: float = 0.03) -> gym.Env:
     """统一评估环境：随机起点开关决定是否为±range 连续成功率口径。"""
+    _check_obs_type(obs_type)
     return gym.make(GYM_ID,
                     obs_mode="rgb" if obs_type == "vision" else "state",
                     randomize_start=randomize_start,
@@ -120,6 +131,8 @@ def rollout(env: Any, act_fn: Callable[[Dict[str, Any]], np.ndarray],
 
     ``on_reset`` 用于有状态策略（DT/ACT/PPO 帧栈）在回合开始清理状态。
     """
+    if max_steps < 1:
+        raise ValueError("max_steps 必须 >= 1，得到 %d" % max_steps)
     if on_reset is not None:
         on_reset()
     obs, _ = env.reset(seed=seed)
@@ -151,6 +164,10 @@ def evaluate(env: Any, act_fn: Callable[[Dict[str, Any]], np.ndarray],
     评估前统一设置全局随机种子（random/numpy/torch），确保各算法在同一
     seed 下可复现、可横向对比。
     """
+    if n_episodes < 1:
+        raise ValueError("n_episodes 必须 >= 1，得到 %d" % n_episodes)
+    if max_steps < 1:
+        raise ValueError("max_steps 必须 >= 1，得到 %d" % max_steps)
     seed_everything(seed)
     rewards, lengths, successes = [], [], []
     for ep in range(n_episodes):

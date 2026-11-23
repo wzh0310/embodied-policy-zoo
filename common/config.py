@@ -75,7 +75,10 @@ def parse_sets(items) -> Dict[str, Any]:
         if "=" not in item:
             raise ValueError("--set 需要 key=value 形式: %r" % item)
         k, v = item.split("=", 1)
-        out[k.strip()] = _literal(v.strip())
+        k = k.strip()
+        if not k:
+            raise ValueError("--set 的 key 不能为空: %r" % item)
+        out[k] = _literal(v.strip())
     return out
 
 
@@ -95,7 +98,7 @@ def _literal(s: str) -> Any:
         return float(s)
     except ValueError:
         pass
-    if s[:1] in ("[", "{") :
+    if s[:1] in ("[", "{"):
         try:
             import json
             return json.loads(s)

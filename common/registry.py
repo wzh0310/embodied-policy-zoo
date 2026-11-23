@@ -9,7 +9,9 @@
 
 注册表延迟导入各适配器，避免 ACT/BC 的 lerobot 依赖影响其他算法。
 """
-from typing import Any, Dict, List, Optional
+import importlib
+from pathlib import Path
+from typing import List, Optional
 
 from common.base_policy import BasePolicy
 
@@ -35,7 +37,8 @@ def make_policy(algo: str, ckpt: Optional[str] = None, **kwargs) -> BasePolicy:
     key = algo.lower().split("-")[0].split("_")[0]
     if key not in _ADAPTERS:
         raise ValueError("未知算法 %r，可用: %s" % (algo, list_policies()))
-    import importlib
+    if ckpt is not None and not Path(ckpt).exists():
+        raise FileNotFoundError("权重文件不存在: %s" % ckpt)
     module, cls_name = _ADAPTERS[key]
     cls = getattr(importlib.import_module(module), cls_name)
     if ckpt is not None:

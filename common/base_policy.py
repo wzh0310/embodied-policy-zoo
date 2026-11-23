@@ -59,8 +59,7 @@ class EvalMetrics:
     extra: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
-        d = asdict(self)
-        return d
+        return asdict(self)
 
     def __str__(self) -> str:
         return ("%s | 成功 %.0f%% (%d/%d) | 奖励 %+.3f±%.3f | 步数 %.1f" % (
