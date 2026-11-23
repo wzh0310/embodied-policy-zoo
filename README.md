@@ -172,6 +172,34 @@ python scripts/run.py record --checkpoint ../outputs/act_chunk40/checkpoints/004
 
 ## 5. 实验结果
 
+### 5.0 五算法统一基准（最终口径，±3cm 随机起点 / seed 0 / 100 回合）
+
+全部算法接入统一 `BasePolicy` 接口后用同一协议复评，结果由
+`scripts/run_benchmarks.py` 自动产出、`scripts/plot_benchmarks.py` 出图
+（四张图见 `results/BENCH_*.png`，口径说明见
+[`results/BENCHMARK_FIGURES_README.md`](results/BENCHMARK_FIGURES_README.md)）：
+
+| 算法 | 成功率 | 平均奖励 | 备注 |
+|---|---|---|---|
+| **IQL-state** | **55%** | +5.08 | expert-only，τ=0.8 |
+| **DT-state** | **55%** | +5.33 | mix20 调优，target_return=8 |
+| DT-vision | 20% | +1.40 | 视觉编码器冻结微调 |
+| PPO-state | 0% | −1.86 | 在线 10 万步（基准口径） |
+| PPO-vision | 0% | −2.49 | 基准口径；旧协议最优 checkpoint 43.7% |
+
+三条对比维度（详见[对比实验数据整理与分析报告](docs/对比实验数据整理与分析报告.md)）：
+
+- **性能**：离线 RL（IQL/DT 55%）> 模仿学习（ACT 33%/BC 26%，同一口径单独评估）
+  > 在线 RL。
+- **样本效率**（10/30/100 条）：IQL 13/17/47% 单调上升；DT 受 target_return
+  标定影响非单调（13/50/20%），印证"换数据规模必须重标定"。
+- **泛化性**（±1→±3cm）：DT 最平坦（56→48%），IQL 衰减最陡（96→62%），
+  在线 RL 绝对值低但最抗分布偏移。
+
+补充消融：IQL 分位数系数 τ 消融（`scripts/ablate_iql_tau.py`）表明
+τ≤0.7 明确有害、0.8–0.9 适合 expert-only 数据，见对比报告第 6 节。
+
+
 ### 5.1 ACT vs BC 量化对比（可直接用于文档/简历）
 
 统一协议：50 个固定种子、同一测试集；动作 MSE 由 teacher-forcing 在 13 条 held-out
@@ -575,8 +603,15 @@ embodied-policy-zoo/
 | `docs/泛化性测试实验报告.md` | 50 个统一随机场景的泛化性测试 |
 | `docs/帧堆叠消融实验报告.md` | 帧堆叠时序上下文消融（k=1/2/4） |
 | `docs/演示素材与可视化图表报告.md` | 视觉 PPO 演示视频与训练曲线说明 |
+| `docs/算法说明-ACT.md` | ACT 原理 / 超参表 / 调参建议 / 复现命令 |
+| `docs/算法说明-BC.md` | BC 基线（ACT 净增益对照）说明 |
+| `docs/算法说明-IQL.md` | IQL 原理 / 数值稳定三件套 / τ 调参建议 |
+| `docs/算法说明-DT.md` | DT 原理 / target_return 标定方法 / 复现命令 |
+| `docs/算法说明-PPO.md` | PPO 状态/视觉双路线说明与工程避坑 |
+| `docs/复现指南.md` | 从零复现全部核心实验（环境 / 命令 / 预期结果） |
+| `docs/阶段总结.md` | v1.0.0 阶段交付物与核心结论沉淀 |
 
 ---
 
-**版本**：`v0.2.0-rl-ready`（策略库里程碑：模仿学习 + 在线 RL 两大核心能力，
-含三维度对比、泛化测试、帧堆叠消融与视觉 PPO 演示素材）。
+**版本**：`v1.0.0-policy-zoo-complete`（策略算法库阶段完成：五类算法统一接口、
+三套件对比基准、消融体系与全中文文档，见 [`docs/阶段总结.md`](docs/阶段总结.md)）。
