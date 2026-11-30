@@ -8,6 +8,7 @@ Right panel = top_cam     (first-person task observation fed to the policy)
 Run (lerobot env):
   python scripts/record_dual_view.py --checkpoint /path/to/checkpoints/004000
 """
+
 import argparse
 import os
 import sys
@@ -33,7 +34,9 @@ def load_policy(ckpt_dir):
         pretrained = ckpt_dir
     cfg = ACTConfig.from_pretrained(pretrained)
     cfg.device = "cuda" if torch.cuda.is_available() else "cpu"
-    pol = make_policy(cfg=cfg, env_cfg=make_env_config("push_cube"), pretrained_path=pretrained)
+    pol = make_policy(
+        cfg=cfg, env_cfg=make_env_config("push_cube"), pretrained_path=pretrained
+    )
     pol.eval()
     pre, post = make_pre_post_processors(policy_cfg=cfg, pretrained_path=pretrained)
     return pol, pre, post
@@ -56,9 +59,12 @@ def rollout_dual(env, pol, pre, post, device, seed, max_steps):
     for t in range(max_steps):
         img_chw = np.transpose(obs["image"], (2, 0, 1)).astype(np.float32) / 255.0
         canon = {
-            "observation.images.main": torch.from_numpy(np.ascontiguousarray(img_chw)[None]).to(device),
+            "observation.images.main": torch.from_numpy(
+                np.ascontiguousarray(img_chw)[None]
+            ).to(device),
             "observation.state": torch.from_numpy(
-                np.ascontiguousarray(obs["state"]).astype(np.float32)[None]).to(device),
+                np.ascontiguousarray(obs["state"]).astype(np.float32)[None]
+            ).to(device),
         }
         with torch.inference_mode():
             a = pol.select_action(pre(canon))
@@ -67,7 +73,9 @@ def rollout_dual(env, pol, pre, post, device, seed, max_steps):
             a = a["action"]
         if isinstance(a, torch.Tensor):
             a = a.detach().cpu().numpy()
-        raw = np.clip(np.asarray(a).reshape(-1)[:4], env.action_space.low, env.action_space.high)
+        raw = np.clip(
+            np.asarray(a).reshape(-1)[:4], env.action_space.low, env.action_space.high
+        )
 
         # render BOTH views at the current frame (before stepping)
         r_global.update_scene(env.data, camera="global_cam")
@@ -99,7 +107,9 @@ def main():
     env = PushCubeEnv(image_obs=True, max_episode_steps=args.max_steps)
     best = None
     for s in args.seeds:
-        frames, dist, success, steps = rollout_dual(env, pol, pre, post, device, s, args.max_steps)
+        frames, dist, success, steps = rollout_dual(
+            env, pol, pre, post, device, s, args.max_steps
+        )
         print(f"[dual] seed={s} success={success} steps={steps} dist={dist:.4f}")
         if success and (best is None or dist < best[1]):
             best = (frames, dist, s)
@@ -112,8 +122,11 @@ def main():
     out = args.out if os.path.isabs(args.out) else os.path.join(REPO, args.out)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     from lerobot.utils.io_utils import write_video
+
     write_video(out, np.stack(frames), fps=10)
-    print(f"[dual] wrote {out} frames={len(frames)} shape={np.stack(frames).shape} seed={seed} dist={dist:.4f}")
+    print(
+        f"[dual] wrote {out} frames={len(frames)} shape={np.stack(frames).shape} seed={seed} dist={dist:.4f}"
+    )
     print("DUAL_VIEW DONE")
 
 

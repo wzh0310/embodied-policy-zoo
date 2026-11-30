@@ -8,6 +8,7 @@
 4. IQL/DT 适配器 load + predict 输出形状正确
 5. 统一 EvalMetrics 结构一致
 """
+
 import sys
 from pathlib import Path
 
@@ -34,28 +35,40 @@ from abc import ABC
 from common.base_policy import BasePolicy, EvalMetrics
 
 try:
-    BasePolicy()   # 应抛 TypeError
+    BasePolicy()  # 应抛 TypeError
     check("抽象方法强制", False)
 except TypeError:
     check("抽象方法强制", True, "缺方法无法实例化")
 
-m = EvalMetrics(algorithm="T", n_episodes=10, success_rate=0.5,
-                success_count=5, mean_episode_reward=1.0,
-                std_episode_reward=2.0, mean_episode_steps=30.0)
-check("EvalMetrics.to_dict", set(m.to_dict().keys()) >= {
-    "algorithm", "n_episodes", "success_rate", "mean_episode_reward"})
+m = EvalMetrics(
+    algorithm="T",
+    n_episodes=10,
+    success_rate=0.5,
+    success_count=5,
+    mean_episode_reward=1.0,
+    std_episode_reward=2.0,
+    mean_episode_steps=30.0,
+)
+check(
+    "EvalMetrics.to_dict",
+    set(m.to_dict().keys())
+    >= {"algorithm", "n_episodes", "success_rate", "mean_episode_reward"},
+)
 
 print("[2] 配置加载")
 from common.config import load_config, override, parse_sets
+
 cfg = load_config("iql")
 check("配置加载 iql", cfg.get("algorithm") == "iql")
 override(cfg, [("train.learning_rate", 0.002)])
 check("点路径覆盖", cfg["train"]["learning_rate"] == 0.002)
-check("字面量解析", parse_sets(["a=1", "b=true", "c=x"] ) ==
-      {"a": 1, "b": True, "c": "x"})
+check(
+    "字面量解析", parse_sets(["a=1", "b=true", "c=x"]) == {"a": 1, "b": True, "c": "x"}
+)
 
 print("[3] registry 工厂")
 from common.registry import list_policies, make_policy
+
 algos = list_policies()
 check("算法列表", set(algos) >= {"iql", "dt", "ppo", "act", "bc"}, str(algos))
 
@@ -65,8 +78,11 @@ iql_ck = OUT / "iql/expert_only/checkpoints/iql_10000.pt"
 if iql_ck.exists():
     pol = make_policy("iql", str(iql_ck), device="cpu")
     a = pol.predict(np.zeros(13, dtype=np.float32), deterministic=True)
-    check("IQL predict 形状", np.asarray(a).reshape(-1).shape == (4,),
-          "shape=%s" % np.asarray(a).shape)
+    check(
+        "IQL predict 形状",
+        np.asarray(a).reshape(-1).shape == (4,),
+        "shape=%s" % np.asarray(a).shape,
+    )
     check("IQL 动作有限", np.isfinite(a).all())
     check("IQL 是 BasePolicy", isinstance(pol, BasePolicy))
 else:

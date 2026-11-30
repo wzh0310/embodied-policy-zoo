@@ -9,6 +9,7 @@
 
 注册表延迟导入各适配器，避免 ACT/BC 的 lerobot 依赖影响其他算法。
 """
+
 import importlib
 from pathlib import Path
 from typing import List, Optional
@@ -25,6 +26,10 @@ _ADAPTERS = {
 
 
 def list_policies() -> List[str]:
+    """列出当前已注册的策略名称。
+
+    Returns:
+        list[str]: 策略名称列表。"""
     return sorted(_ADAPTERS)
 
 

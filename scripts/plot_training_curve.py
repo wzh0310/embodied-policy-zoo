@@ -11,6 +11,7 @@
         --log /path/to/outputs/act_push_cube_full_train.log \
         --out results/metrics/training_curve.png
 """
+
 import argparse
 import os
 import re
@@ -52,18 +53,22 @@ def parse_log(path):
             m = RE_EVAL.search(line)
             if m:
                 evals.append((_to_int(m.group(1)), float(m.group(2))))
+
     # 去重：同一 step 保留最后一条（tqdm 会重复刷新）
     def dedup(seq):
         d = {}
         for row in seq:
             d[row[0]] = row
         return [d[k] for k in sorted(d)]
+
     return dedup(train), dedup(evals)
 
 
 def get_font(size):
-    for fp in ["/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-               "C:/Windows/Fonts/arial.ttf"]:
+    for fp in [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "C:/Windows/Fonts/arial.ttf",
+    ]:
         try:
             return ImageFont.truetype(fp, size)
         except Exception:
@@ -72,11 +77,14 @@ def get_font(size):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--log", required=True)
     ap.add_argument("--out", default="results/metrics/training_curve.png")
-    ap.add_argument("--title", default="ACT Training Loss (push_cube, full run 4000 steps)")
+    ap.add_argument(
+        "--title", default="ACT Training Loss (push_cube, full run 4000 steps)"
+    )
     args = ap.parse_args()
 
     REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -97,20 +105,29 @@ def main():
     f_small = get_font(11)
 
     max_step = max([r[0] for r in train] + [r[0] for r in evals] + [1])
-    all_loss = [r[1] for r in train] + [r[2] for r in train] + [r[3] for r in train] + \
-               [r[1] for r in evals]
+    all_loss = (
+        [r[1] for r in train]
+        + [r[2] for r in train]
+        + [r[3] for r in train]
+        + [r[1] for r in evals]
+    )
     y_max = max(all_loss) * 1.05 if all_loss else 1.0
     y_max = max(y_max, 0.1)
 
     def xpos(step):
         return L + int(pw * step / max_step)
+
     def ypos(v):
         return T + ph - int(ph * min(v, y_max) / y_max)
 
     # 标题
     d.text((L, 22), args.title, fill="#1A1A1A", font=f_title)
-    d.text((L, 48), "Blue=total loss  Orange=L1(action MSE)  Green=eval loss",
-           fill="#555555", font=f_small)
+    d.text(
+        (L, 48),
+        "Blue=total loss  Orange=L1(action MSE)  Green=eval loss",
+        fill="#555555",
+        font=f_small,
+    )
 
     # 网格 + y 轴刻度
     for i in range(6):
@@ -132,9 +149,9 @@ def main():
         pts = [(xpos(r[0]), ypos(r[idx])) for r in series]
         d.line(pts, fill=color, width=width)
 
-    draw_series(train, 1, "#1F6FEB", 2)   # total loss
-    draw_series(train, 2, "#E38616", 1)   # l1 loss
-    draw_series(evals, 1, "#1A7F37", 3)   # eval loss
+    draw_series(train, 1, "#1F6FEB", 2)  # total loss
+    draw_series(train, 2, "#E38616", 1)  # l1 loss
+    draw_series(evals, 1, "#1A7F37", 3)  # eval loss
 
     # 标注最终值（右对齐，避免超出图框被裁切）
     if evals:
@@ -142,8 +159,7 @@ def main():
         label = f"final eval_loss={fv:.4f} @step {fs}"
         bbox = d.textbbox((0, 0), label, font=f_small)
         tw = bbox[2] - bbox[0]
-        d.text((L + pw - tw - 8, ypos(fv) - 22), label,
-               fill="#1A7F37", font=f_small)
+        d.text((L + pw - tw - 8, ypos(fv) - 22), label, fill="#1A7F37", font=f_small)
 
     # 图框与轴标题
     d.rectangle((L, T, L + pw, T + ph), outline="#BBBBBB", width=1)

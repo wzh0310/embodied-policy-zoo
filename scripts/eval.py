@@ -31,6 +31,7 @@ make_policy 加载权重，并使用其自带的 pre/post processor，确保预�
         --checkpoint /path/to/outputs/act_push_cube_full/checkpoints/004000 \
         --out results/metrics/baseline_metrics.json
 """
+
 import argparse
 import json
 import os
@@ -42,7 +43,9 @@ import torch
 
 # ---- 跨仓路径解析 ----
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-STUDIO_LAB = os.environ.get("STUDIO_LAB_ROOT", os.path.join(os.path.dirname(REPO), "mujoco-studio-lab"))
+STUDIO_LAB = os.environ.get(
+    "STUDIO_LAB_ROOT", os.path.join(os.path.dirname(REPO), "mujoco-studio-lab")
+)
 if not os.path.isdir(STUDIO_LAB):
     raise SystemExit(
         f"[eval] 找不到兄弟仓库 mujoco-studio-lab: {STUDIO_LAB}\n"
@@ -70,7 +73,8 @@ def load_policy_from_checkpoint(ckpt_dir):
     policy = make_policy(cfg=cfg, env_cfg=env_cfg, pretrained_path=pretrained)
     policy.eval()
     preprocessor, postprocessor = make_pre_post_processors(
-        policy_cfg=cfg, pretrained_path=pretrained,
+        policy_cfg=cfg,
+        pretrained_path=pretrained,
     )
     return policy, preprocessor, postprocessor, cfg
 
@@ -98,9 +102,11 @@ def run_episode(env, policy, pre, post, device, seed, max_steps, render_frames=F
         img_chw = np.transpose(obs["image"], (2, 0, 1)).astype(np.float32) / 255.0
         canon = {
             "observation.images.main": torch.from_numpy(
-                np.ascontiguousarray(img_chw)[None]).to(device),
+                np.ascontiguousarray(img_chw)[None]
+            ).to(device),
             "observation.state": torch.from_numpy(
-                np.ascontiguousarray(obs["state"]).astype(np.float32)[None]).to(device),
+                np.ascontiguousarray(obs["state"]).astype(np.float32)[None]
+            ).to(device),
         }
         # processor -> policy -> postprocessor。本 LeRobot 构建中 select_action /
         # postprocessor 直接返回 tensor (B, action_dim)，不是 dict。
@@ -125,21 +131,29 @@ def run_episode(env, policy, pre, post, device, seed, max_steps, render_frames=F
     dist = float(np.linalg.norm(cube[:2] - TARGET_XY))
     success = bool(dist < 0.03)
     steps = int(info.get("steps", t + 1))
-    return {"success": success, "steps": steps, "dist": dist,
-            "total_reward": float(reward)}, frames
+    return {
+        "success": success,
+        "steps": steps,
+        "dist": dist,
+        "total_reward": float(reward),
+    }, frames
 
 
 def resolve(path, default_subdir):
     """相对路径基于本仓库根解析。"""
     if os.path.isabs(path):
         return path
-    return os.path.join(REPO, default_subdir, path) if not path.startswith(default_subdir) \
+    return (
+        os.path.join(REPO, default_subdir, path)
+        if not path.startswith(default_subdir)
         else os.path.join(REPO, path)
+    )
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--checkpoint", required=True)
     ap.add_argument("--seeds", type=int, nargs="+", default=[100, 200, 300])
     ap.add_argument("--episodes-per-seed", type=int, default=10)
@@ -148,8 +162,11 @@ def main():
     ap.add_argument("--record-success", type=int, default=0)
     args = ap.parse_args()
 
-    out_path = os.path.join(REPO, "results/metrics", args.out) \
-        if not os.path.isabs(args.out) else args.out
+    out_path = (
+        os.path.join(REPO, "results/metrics", args.out)
+        if not os.path.isabs(args.out)
+        else args.out
+    )
     video_dir = os.path.join(REPO, "results/videos")
 
     print("=" * 64)
@@ -157,8 +174,14 @@ def main():
     print("[eval] studio_root =", STUDIO_LAB)
     policy, pre, post, cfg = load_policy_from_checkpoint(args.checkpoint)
     device = next(policy.parameters()).device
-    print("[eval] device", device, "| seeds", args.seeds,
-          "| ep/seed", args.episodes_per_seed)
+    print(
+        "[eval] device",
+        device,
+        "| seeds",
+        args.seeds,
+        "| ep/seed",
+        args.episodes_per_seed,
+    )
 
     env = PushCubeEnv(image_obs=True, max_episode_steps=args.max_steps)
     results = []
@@ -169,21 +192,30 @@ def main():
                 policy.reset()  # 清空时序集成队列，避免跨回合状态泄漏
             rec = saved_videos < args.record_success
             metrics, frames = run_episode(
-                env, policy, pre, post, device,
-                seed=seed * 1000 + ep, max_steps=args.max_steps,
-                render_frames=rec)
+                env,
+                policy,
+                pre,
+                post,
+                device,
+                seed=seed * 1000 + ep,
+                max_steps=args.max_steps,
+                render_frames=rec,
+            )
             metrics["seed"] = seed
             metrics["episode"] = ep
             results.append(metrics)
             if rec and metrics["success"] and frames:
                 from lerobot.utils.io_utils import write_video
+
                 os.makedirs(video_dir, exist_ok=True)
                 vp = os.path.join(video_dir, "eval_success_%d_%d.mp4" % (seed, ep))
                 write_video(vp, np.stack(frames), fps=50)
                 print("[eval] wrote video", vp)
                 saved_videos += 1
-            print("[eval] seed=%d ep=%d success=%s steps=%d dist=%.4f" % (
-                seed, ep, metrics["success"], metrics["steps"], metrics["dist"]))
+            print(
+                "[eval] seed=%d ep=%d success=%s steps=%d dist=%.4f"
+                % (seed, ep, metrics["success"], metrics["steps"], metrics["dist"])
+            )
     env.close()
 
     successes = [r for r in results if r["success"]]
@@ -192,9 +224,13 @@ def main():
         "checkpoint": args.checkpoint,
         "n_rollouts": n_total,
         "success_rate": len(successes) / n_total if n_total else 0.0,
-        "avg_completion_steps": float(np.mean([r["steps"] for r in successes])) if successes else None,
+        "avg_completion_steps": (
+            float(np.mean([r["steps"] for r in successes])) if successes else None
+        ),
         "avg_distance_error": float(np.mean([r["dist"] for r in results])),
-        "avg_distance_error_success": float(np.mean([r["dist"] for r in successes])) if successes else None,
+        "avg_distance_error_success": (
+            float(np.mean([r["dist"] for r in successes])) if successes else None
+        ),
         "avg_total_reward": float(np.mean([r["total_reward"] for r in results])),
         "seeds": args.seeds,
         "episodes_per_seed": args.episodes_per_seed,
@@ -204,8 +240,10 @@ def main():
     with open(out_path, "w") as fh:
         json.dump(summary, fh, indent=2)
     print("=" * 64)
-    print("[eval] SUCCESS_RATE = %.3f (%d/%d)" % (
-        summary["success_rate"], len(successes), n_total))
+    print(
+        "[eval] SUCCESS_RATE = %.3f (%d/%d)"
+        % (summary["success_rate"], len(successes), n_total)
+    )
     print("[eval] avg_completion_steps =", summary["avg_completion_steps"])
     print("[eval] avg_distance_error = %.4f m" % summary["avg_distance_error"])
     print("[eval] metrics ->", out_path)

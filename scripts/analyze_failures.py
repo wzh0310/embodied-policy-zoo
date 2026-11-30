@@ -13,6 +13,7 @@ Run (lerobot env, GPU):
   python scripts/analyze_failures.py --checkpoint .../004000 \
       --out data/failure_trajectories.json --report data/failure_analysis.json
 """
+
 import argparse
 import json
 import os
@@ -54,9 +55,11 @@ def run_traced_episode(env, policy, pre, post, device, seed, max_steps):
         img_chw = np.transpose(obs["image"], (2, 0, 1)).astype(np.float32) / 255.0
         canon = {
             "observation.images.main": torch.from_numpy(
-                np.ascontiguousarray(img_chw)[None]).to(device),
+                np.ascontiguousarray(img_chw)[None]
+            ).to(device),
             "observation.state": torch.from_numpy(
-                np.ascontiguousarray(obs["state"]).astype(np.float32)[None]).to(device),
+                np.ascontiguousarray(obs["state"]).astype(np.float32)[None]
+            ).to(device),
         }
         with torch.inference_mode():
             processed = pre(canon)
@@ -74,14 +77,16 @@ def run_traced_episode(env, policy, pre, post, device, seed, max_steps):
         hand = env.data.xpos[hb][:3].copy()
         d_ee_cube = float(np.linalg.norm(hand[:2] - cube[:2]))
         min_ee_cube = min(min_ee_cube, d_ee_cube)
-        traj.append({
-            "t": int(t),
-            "cube": [round(float(x), 5) for x in cube[:2]],
-            "hand": [round(float(x), 5) for x in hand[:2]],
-            "action": [round(float(x), 5) for x in raw],
-            "dist": round(float(np.linalg.norm(cube[:2] - TARGET_XY)), 5),
-            "ee_cube": round(d_ee_cube, 5),
-        })
+        traj.append(
+            {
+                "t": int(t),
+                "cube": [round(float(x), 5) for x in cube[:2]],
+                "hand": [round(float(x), 5) for x in hand[:2]],
+                "action": [round(float(x), 5) for x in raw],
+                "dist": round(float(np.linalg.norm(cube[:2] - TARGET_XY)), 5),
+                "ee_cube": round(d_ee_cube, 5),
+            }
+        )
         if term or trunc:
             break
 
@@ -90,11 +95,15 @@ def run_traced_episode(env, policy, pre, post, device, seed, max_steps):
     disp = float(np.linalg.norm(cube_final - cube_start))
     y_err = float(abs(cube_final[1] - TARGET_XY[1]))
     x_target = TARGET_XY[0]
-    x_progress = float((cube_final[0] - cube_start[0]) /
-                       (x_target - cube_start[0])) if (x_target - cube_start[0]) > 1e-6 else 0.0
+    x_progress = (
+        float((cube_final[0] - cube_start[0]) / (x_target - cube_start[0]))
+        if (x_target - cube_start[0]) > 1e-6
+        else 0.0
+    )
     success = bool(final_dist < 0.03)
     return {
-        "seed": seed, "steps": len(traj),
+        "seed": seed,
+        "steps": len(traj),
         "success": success,
         "init_dist": round(init_dist, 5),
         "final_dist": round(final_dist, 5),
@@ -147,15 +156,32 @@ def main():
     episodes = []
     for seed in args.seeds:
         for ep in range(args.episodes_per_seed):
-            e = run_traced_episode(env, policy, pre, post, device,
-                                   seed=seed * 1000 + ep, max_steps=args.max_steps)
+            e = run_traced_episode(
+                env,
+                policy,
+                pre,
+                post,
+                device,
+                seed=seed * 1000 + ep,
+                max_steps=args.max_steps,
+            )
             e["group"] = seed
             e["ep"] = ep
             e["type"] = classify(e)
             episodes.append(e)
-            print("[analyze] s%d e%02d %-11s final=%.3f disp=%.3f minEE=%.3f ye=%.3f xp=%.2f" % (
-                seed, ep, e["type"], e["final_dist"], e["displacement"],
-                e["min_ee_cube"], e["y_error"], e["x_progress"]))
+            print(
+                "[analyze] s%d e%02d %-11s final=%.3f disp=%.3f minEE=%.3f ye=%.3f xp=%.2f"
+                % (
+                    seed,
+                    ep,
+                    e["type"],
+                    e["final_dist"],
+                    e["displacement"],
+                    e["min_ee_cube"],
+                    e["y_error"],
+                    e["x_progress"],
+                )
+            )
     env.close()
 
     with open(out, "w") as fh:
@@ -163,6 +189,7 @@ def main():
 
     # ---- aggregate ----
     from collections import Counter
+
     types = Counter(e["type"] for e in episodes)
     fails = [e for e in episodes if not e["success"]]
     by_type = {}
@@ -174,11 +201,19 @@ def main():
         by_type[t] = {
             "count": len(group),
             "share_of_failures": round(len(group) / len(fails), 4),
-            "avg_final_dist": round(float(np.mean([e["final_dist"] for e in group])), 4),
-            "avg_displacement": round(float(np.mean([e["displacement"] for e in group])), 4),
-            "avg_min_ee_cube": round(float(np.mean([e["min_ee_cube"] for e in group])), 4),
+            "avg_final_dist": round(
+                float(np.mean([e["final_dist"] for e in group])), 4
+            ),
+            "avg_displacement": round(
+                float(np.mean([e["displacement"] for e in group])), 4
+            ),
+            "avg_min_ee_cube": round(
+                float(np.mean([e["min_ee_cube"] for e in group])), 4
+            ),
             "avg_y_error": round(float(np.mean([e["y_error"] for e in group])), 4),
-            "avg_x_progress": round(float(np.mean([e["x_progress"] for e in group])), 4),
+            "avg_x_progress": round(
+                float(np.mean([e["x_progress"] for e in group])), 4
+            ),
         }
     summary = {
         "checkpoint": args.checkpoint,
@@ -188,19 +223,29 @@ def main():
         "type_counts": dict(types),
         "by_type": by_type,
         "per_seed_success_rate": {
-            str(s): round(sum(1 for e in episodes if e["group"] == s and e["success"]) /
-                          args.episodes_per_seed, 4) for s in args.seeds
+            str(s): round(
+                sum(1 for e in episodes if e["group"] == s and e["success"])
+                / args.episodes_per_seed,
+                4,
+            )
+            for s in args.seeds
         },
     }
     with open(rpt, "w") as fh:
         json.dump(summary, fh, indent=2)
 
     print("=" * 64)
-    print("[analyze] summary:", json.dumps({
-        "success_rate": summary["success_rate"],
-        "type_counts": summary["type_counts"],
-        "by_type_counts": {k: v["count"] for k, v in by_type.items()},
-    }, ensure_ascii=False))
+    print(
+        "[analyze] summary:",
+        json.dumps(
+            {
+                "success_rate": summary["success_rate"],
+                "type_counts": summary["type_counts"],
+                "by_type_counts": {k: v["count"] for k, v in by_type.items()},
+            },
+            ensure_ascii=False,
+        ),
+    )
     print("[analyze] trajectories ->", out)
     print("[analyze] report ->", rpt)
     print("ANALYZE DONE")

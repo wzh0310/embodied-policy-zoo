@@ -8,10 +8,12 @@
   1) IQL vs DT 主路线成功率曲线
   2) DT 状态调优实验的过拟合对比
 """
+
 import json
 from pathlib import Path
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
@@ -60,7 +62,11 @@ main = [
     ("IQL expert-only (state)", "#2ca02c", OUT / "iql/expert_only/history.json"),
     ("DT state baseline", "#1f77b4", OUT / "dt/dt_state_gpu_v2/history.json"),
     ("DT vision baseline", "#ff7f0e", OUT / "dt/dt_vision_gpu_v2/history.json"),
-    ("DT vision pretrained+frozen", "#d62728", OUT / "dt/tune_vision/v_pre_frozen/history.json"),
+    (
+        "DT vision pretrained+frozen",
+        "#d62728",
+        OUT / "dt/tune_vision/v_pre_frozen/history.json",
+    ),
 ]
 for name, color, path in main:
     s, r = curve(path)
@@ -101,5 +107,7 @@ for p in ["curve_iql_vs_dt.png", "curve_dt_state_overfit.png"]:
     print(" ", FIG / p)
 for name, _, path in main:
     s, r = curve(path)
-    print("  %-30s 点=%d 峰值=%.0f%% 末值=%.0f%%" % (
-        name, len(r), max(r) if r else 0, r[-1] if r else 0))
+    print(
+        "  %-30s 点=%d 峰值=%.0f%% 末值=%.0f%%"
+        % (name, len(r), max(r) if r else 0, r[-1] if r else 0)
+    )

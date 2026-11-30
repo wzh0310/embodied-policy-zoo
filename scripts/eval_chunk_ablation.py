@@ -12,6 +12,7 @@
 同一测试集：固定 seeds [100,200,300] × 10 = 30 rollouts，初始偏移注入逻辑
 与 eval.py 完全一致，保证四组模型在完全相同的 30 个初始态上评估。
 """
+
 import argparse
 import json
 import os
@@ -22,7 +23,9 @@ import numpy as np
 import torch
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-STUDIO_LAB = os.environ.get("STUDIO_LAB_ROOT", os.path.join(os.path.dirname(REPO), "mujoco-studio-lab"))
+STUDIO_LAB = os.environ.get(
+    "STUDIO_LAB_ROOT", os.path.join(os.path.dirname(REPO), "mujoco-studio-lab")
+)
 for p in (REPO, STUDIO_LAB, os.path.join(STUDIO_LAB, "envs")):
     if p not in sys.path:
         sys.path.insert(0, p)
@@ -61,9 +64,11 @@ def run_episode(env, policy, pre, post, device, seed, max_steps):
         img_chw = np.transpose(obs["image"], (2, 0, 1)).astype(np.float32) / 255.0
         canon = {
             "observation.images.main": torch.from_numpy(
-                np.ascontiguousarray(img_chw)[None]).to(device),
+                np.ascontiguousarray(img_chw)[None]
+            ).to(device),
             "observation.state": torch.from_numpy(
-                np.ascontiguousarray(obs["state"]).astype(np.float32)[None]).to(device),
+                np.ascontiguousarray(obs["state"]).astype(np.float32)[None]
+            ).to(device),
         }
         with torch.inference_mode():
             processed = pre(canon)
@@ -87,7 +92,7 @@ def run_episode(env, policy, pre, post, device, seed, max_steps):
     # 动作平滑度
     arr = np.asarray(actions)  # (T,3)
     if len(arr) >= 2:
-        d1 = np.diff(arr, axis=0)                       # 一阶差分 = 相邻动作变化
+        d1 = np.diff(arr, axis=0)  # 一阶差分 = 相邻动作变化
         mean_disp = float(np.mean(np.linalg.norm(d1, axis=1)))
         norms = np.linalg.norm(arr, axis=1)
         mean_norm = float(np.mean(norms))
@@ -98,12 +103,19 @@ def run_episode(env, policy, pre, post, device, seed, max_steps):
                 na, nb = norms[i], norms[i + 1]
                 if na > 1e-6 and nb > 1e-6:
                     dots.append(float(np.dot(arr[i], arr[i + 1]) / (na * nb)))
-            flip = float(np.mean([1.0 if d < 0 else 0.0 for d in dots])) if dots else 0.0
+            flip = (
+                float(np.mean([1.0 if d < 0 else 0.0 for d in dots])) if dots else 0.0
+            )
     else:
         mean_disp, mean_norm, flip = 0.0, 0.0, 0.0
-    return {"success": success, "steps": steps, "dist": dist,
-            "mean_jerk": mean_disp, "direction_flip": flip,
-            "mean_action_norm": mean_norm}
+    return {
+        "success": success,
+        "steps": steps,
+        "dist": dist,
+        "mean_jerk": mean_disp,
+        "direction_flip": flip,
+        "mean_action_norm": mean_norm,
+    }
 
 
 def main():
@@ -116,12 +128,23 @@ def main():
     ap.add_argument("--out", default="chunk_ablation_metrics.json")
     args = ap.parse_args()
 
-    out_path = args.out if os.path.isabs(args.out) else os.path.join(
-        REPO, "results/metrics", args.out)
+    out_path = (
+        args.out
+        if os.path.isabs(args.out)
+        else os.path.join(REPO, "results/metrics", args.out)
+    )
     policy, pre, post, cfg = load_policy(args.checkpoint)
     device = next(policy.parameters()).device
-    print("[eval] label", args.label, "| chunk_size", getattr(cfg, "chunk_size", "?"),
-          "| n_action_steps", getattr(cfg, "n_action_steps", "?"), "| device", device)
+    print(
+        "[eval] label",
+        args.label,
+        "| chunk_size",
+        getattr(cfg, "chunk_size", "?"),
+        "| n_action_steps",
+        getattr(cfg, "n_action_steps", "?"),
+        "| device",
+        device,
+    )
 
     env = PushCubeEnv(image_obs=True, max_episode_steps=args.max_steps)
     results = []
@@ -129,8 +152,15 @@ def main():
         for ep in range(args.episodes_per_seed):
             if hasattr(policy, "reset"):
                 policy.reset()
-            m = run_episode(env, policy, pre, post, device,
-                            seed=seed * 1000 + ep, max_steps=args.max_steps)
+            m = run_episode(
+                env,
+                policy,
+                pre,
+                post,
+                device,
+                seed=seed * 1000 + ep,
+                max_steps=args.max_steps,
+            )
             m["seed"] = seed
             m["episode"] = ep
             results.append(m)
@@ -144,7 +174,9 @@ def main():
         "checkpoint": args.checkpoint,
         "n_rollouts": len(results),
         "success_rate": len(succ) / len(results),
-        "avg_completion_steps": float(np.mean([r["steps"] for r in succ])) if succ else None,
+        "avg_completion_steps": (
+            float(np.mean([r["steps"] for r in succ])) if succ else None
+        ),
         "avg_distance_error": float(np.mean([r["dist"] for r in results])),
         "mean_jerk": float(np.mean([r["mean_jerk"] for r in results])),
         "direction_flip": float(np.mean([r["direction_flip"] for r in results])),
@@ -153,10 +185,20 @@ def main():
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     with open(out_path, "w") as f:
         json.dump(summary, f, indent=2)
-    print("[RESULT] %-8s succ=%.3f (%d/%d) dist=%.4f steps=%s jerk=%.5f flip=%.3f anim=%.5f" % (
-        args.label, summary["success_rate"], len(succ), len(results),
-        summary["avg_distance_error"], summary["avg_completion_steps"],
-        summary["mean_jerk"], summary["direction_flip"], summary["mean_action_norm"]))
+    print(
+        "[RESULT] %-8s succ=%.3f (%d/%d) dist=%.4f steps=%s jerk=%.5f flip=%.3f anim=%.5f"
+        % (
+            args.label,
+            summary["success_rate"],
+            len(succ),
+            len(results),
+            summary["avg_distance_error"],
+            summary["avg_completion_steps"],
+            summary["mean_jerk"],
+            summary["direction_flip"],
+            summary["mean_action_norm"],
+        )
+    )
     print("EVAL_DONE", args.label)
 
 

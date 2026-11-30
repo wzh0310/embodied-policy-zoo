@@ -13,19 +13,27 @@
     阶段二：立方体接近目标圆盘      —— 强势能 + 到达分级奖励；
 外加较大的成功奖励与掉落惩罚。势能形式比差分塑形更稳定，不依赖上一步状态。
 """
-import numpy as np
+
 import gymnasium as gym
+import numpy as np
 
 TARGET_XY = np.array([0.82, -0.12])
 
 # 归一化尺度（用于把距离映射到 0~1 的势能）
-EE_DIST0 = 0.55   # 末端到立方体的初始距离
+EE_DIST0 = 0.55  # 末端到立方体的初始距离
 CUBE_DIST0 = 0.20  # 立方体到目标的初始距离
 
 
 class GuidedRewardWrapper(gym.Wrapper):
-    def __init__(self, env, ee_weight=8.0, cube_weight=15.0,
-                 success_bonus=100.0, fall_penalty=-10.0, time_penalty=0.01):
+    def __init__(
+        self,
+        env,
+        ee_weight=8.0,
+        cube_weight=15.0,
+        success_bonus=100.0,
+        fall_penalty=-10.0,
+        time_penalty=0.01,
+    ):
         super().__init__(env)
         self.ee_weight = ee_weight
         self.cube_weight = cube_weight

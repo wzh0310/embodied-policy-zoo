@@ -13,6 +13,7 @@ DT 与 IQL/PPO 的关键差异：策略以 **目标回报 (return-to-go)** 为�
 命令行：
     python algos/dt/eval_dt.py --ckpt <ckpt.pt> --episodes 30 --randomize-start
 """
+
 import argparse
 import json
 import os
@@ -27,6 +28,7 @@ if str(REPO) not in sys.path:
 
 # 渲染环境变量须在 torch / gym 之前设置
 from envs.paths import setup_sys_path, renderer_env  # noqa: E402
+
 for _k, _v in renderer_env().items():
     os.environ.setdefault(_k, _v)
 setup_sys_path()
@@ -37,6 +39,7 @@ import pushcube_envs  # noqa: E402,F401
 
 from algos.dt.decision_transformer import DecisionTransformer  # noqa: E402
 from data.offline_dataset import load_meta  # noqa: E402
+from utils.actions import denormalize_action, normalize_action  # noqa: E402
 
 GYM_ID = "PushCube-v0"
 META = load_meta()
@@ -46,8 +49,7 @@ ACT_HIGH = np.asarray(META["action"]["high"], dtype=np.float32)
 
 def denorm_action(a):
     """[-1,1] -> 环境原生动作。"""
-    a = np.asarray(a, dtype=np.float32).reshape(-1)
-    return ACT_LOW + (a + 1.0) * 0.5 * (ACT_HIGH - ACT_LOW)
+    return denormalize_action(a, ACT_LOW, ACT_HIGH)
 
 
 def get_obs(env, obs_type):
@@ -55,17 +57,19 @@ def get_obs(env, obs_type):
     if obs_type == "state":
         return np.asarray(env.unwrapped._get_state(), dtype=np.float32)
     rgb = env.unwrapped._offscreen.get_rgb_image(
-        preset="train", gray=False, chw=False, normalize=False,
-        camera="top_cam")
+        preset="train", gray=False, chw=False, normalize=False, camera="top_cam"
+    )
     return np.asarray(rgb, dtype=np.float32) / 255.0
 
 
 def make_eval_env(obs_type, randomize_start=False, start_xy_range=0.03):
-    return gym.make(GYM_ID,
-                    obs_mode="rgb" if obs_type == "vision" else "state",
-                    randomize_start=randomize_start,
-                    start_xy_range=start_xy_range,
-                    disable_env_checker=True)
+    return gym.make(
+        GYM_ID,
+        obs_mode="rgb" if obs_type == "vision" else "state",
+        randomize_start=randomize_start,
+        start_xy_range=start_xy_range,
+        disable_env_checker=True,
+    )
 
 
 def load_agent(ckpt_path, device=None):
@@ -84,22 +88,32 @@ def act_with_context(model, ctx, obs, rtg_now, step, last_action):
     """
     s = np.concatenate((ctx["states"][1:], obs[None]), axis=0)
     # 动作槽 = 上一步实际执行的动作；首步填 0
-    slot = last_action if last_action is not None else \
-        np.zeros(model.action_dim, dtype=np.float32)
-    a = np.concatenate((ctx["actions"][1:], np.asarray(slot, dtype=np.float32)[None]),
-                       axis=0)
-    r = np.concatenate((ctx["rtg"][1:],
-                        np.array([[rtg_now]], dtype=np.float32)), axis=0)
-    t = np.concatenate((ctx["timesteps"][1:],
-                        np.array([step], dtype=np.int64)), axis=0)
-    m = np.concatenate((ctx["mask"][1:],
-                        np.array([1.0], dtype=np.float32)), axis=0)
+    slot = (
+        last_action
+        if last_action is not None
+        else np.zeros(model.action_dim, dtype=np.float32)
+    )
+    a = np.concatenate(
+        (ctx["actions"][1:], np.asarray(slot, dtype=np.float32)[None]), axis=0
+    )
+    r = np.concatenate(
+        (ctx["rtg"][1:], np.array([[rtg_now]], dtype=np.float32)), axis=0
+    )
+    t = np.concatenate((ctx["timesteps"][1:], np.array([step], dtype=np.int64)), axis=0)
+    m = np.concatenate((ctx["mask"][1:], np.array([1.0], dtype=np.float32)), axis=0)
     ctx.update(states=s, actions=a, rtg=r, timesteps=t, mask=m)
     return model.get_action(s, a, r, t, m)
 
 
-def evaluate_dt(model, env, n_episodes=10, target_return=11.0, seed=0,
-                max_steps=50, record_trace=False):
+def evaluate_dt(
+    model,
+    env,
+    n_episodes=10,
+    target_return=11.0,
+    seed=0,
+    max_steps=50,
+    record_trace=False,
+):
     """跑 n_episodes 个回合，返回成功率/奖励/步数统计（可附单条轨迹）。"""
     K = model.K
     rewards, lengths, successes, traces = [], [], [], []
@@ -110,26 +124,34 @@ def evaluate_dt(model, env, n_episodes=10, target_return=11.0, seed=0,
             s0 = np.zeros((K, 84, 84, 3), dtype=np.float32)
         else:
             s0 = np.zeros((K, model.config.get("state_dim", 13)), dtype=np.float32)
-        ctx = dict(states=s0,
-                   actions=np.zeros((K, model.action_dim), dtype=np.float32),
-                   rtg=np.zeros((K, 1), dtype=np.float32),
-                   timesteps=np.zeros(K, dtype=np.int64),
-                   mask=np.zeros(K, dtype=np.float32))
+        ctx = dict(
+            states=s0,
+            actions=np.zeros((K, model.action_dim), dtype=np.float32),
+            rtg=np.zeros((K, 1), dtype=np.float32),
+            timesteps=np.zeros(K, dtype=np.int64),
+            mask=np.zeros(K, dtype=np.float32),
+        )
         ep_reward, steps, success, trace = 0.0, 0, False, []
         last_action = None
         for step_i in range(max_steps):
             rtg_now = target_return - ep_reward
-            a_norm = act_with_context(model, ctx, get_obs(env, model.obs_type),
-                                      rtg_now, step_i, last_action)
+            a_norm = act_with_context(
+                model, ctx, get_obs(env, model.obs_type), rtg_now, step_i, last_action
+            )
             obs, r, term, trunc, info = env.step(denorm_action(a_norm))
             last_action = np.asarray(a_norm, dtype=np.float32)  # 供下一步填动作槽
             ep_reward += float(r)
             steps += 1
             success = bool(info.get("success", False)) or success
             if record_trace:
-                trace.append({"step": step_i, "reward": round(float(r), 4),
-                              "rtg": round(float(rtg_now), 4),
-                              "action": np.round(a_norm, 4).tolist()})
+                trace.append(
+                    {
+                        "step": step_i,
+                        "reward": round(float(r), 4),
+                        "rtg": round(float(rtg_now), 4),
+                        "action": np.round(a_norm, 4).tolist(),
+                    }
+                )
             if term or trunc:
                 break
         rewards.append(ep_reward)
@@ -166,26 +188,43 @@ def main():
     args = ap.parse_args()
 
     model, ckpt = load_agent(args.ckpt, args.device)
-    env = make_eval_env(model.obs_type, args.randomize_start,
-                        args.start_xy_range)
-    metrics = evaluate_dt(model, env, args.episodes, args.target_return,
-                          args.seed, args.max_steps, args.record_trace)
+    env = make_eval_env(model.obs_type, args.randomize_start, args.start_xy_range)
+    metrics = evaluate_dt(
+        model,
+        env,
+        args.episodes,
+        args.target_return,
+        args.seed,
+        args.max_steps,
+        args.record_trace,
+    )
     env.close()
 
     print("=" * 60)
-    print("DT 评估: %s | %d 回合 | 目标回报 %.1f | step %s" % (
-        Path(args.ckpt).name, args.episodes, args.target_return,
-        ckpt.get("step", "?")))
-    print("  成功率       : %.0f%% (%d/%d)" % (
-        100 * metrics["success_rate"], metrics["success_count"], args.episodes))
+    print(
+        "DT 评估: %s | %d 回合 | 目标回报 %.1f | step %s"
+        % (
+            Path(args.ckpt).name,
+            args.episodes,
+            args.target_return,
+            ckpt.get("step", "?"),
+        )
+    )
+    print(
+        "  成功率       : %.0f%% (%d/%d)"
+        % (100 * metrics["success_rate"], metrics["success_count"], args.episodes)
+    )
     print("  平均回合步数 : %.2f" % metrics["mean_episode_steps"])
-    print("  平均回合奖励 : %.4f +/- %.4f" % (
-        metrics["mean_episode_reward"], metrics["std_episode_reward"]))
+    print(
+        "  平均回合奖励 : %.4f +/- %.4f"
+        % (metrics["mean_episode_reward"], metrics["std_episode_reward"])
+    )
     if args.out:
         out = Path(args.out)
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(json.dumps(metrics, indent=2, ensure_ascii=False),
-                       encoding="utf-8")
+        out.write_text(
+            json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
         print("  结果已写入: %s" % out)
 
 

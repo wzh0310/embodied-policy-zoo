@@ -25,6 +25,7 @@
     # batch = {"states":(16,K,3,84,84), "actions":(16,K,4),
     #          "rtg":(16,K,1), "timesteps":(16,K), "mask":(16,K)}
 """
+
 import sys
 from collections import Counter
 from pathlib import Path
@@ -62,8 +63,16 @@ def compute_rtg(rewards, gamma=1.0):
 class DTSequenceDataset:
     """DT 序列数据集：预建片段索引，惰性采样，支持视觉/状态两种观测。"""
 
-    def __init__(self, K=20, obs_type="vision", gamma=1.0,
-                 qualities=None, pad_short=True, seed=0, data_path=None):
+    def __init__(
+        self,
+        K=20,
+        obs_type="vision",
+        gamma=1.0,
+        qualities=None,
+        pad_short=True,
+        seed=0,
+        data_path=None,
+    ):
         self.K = int(K)
         self.obs_type = obs_type
         self.gamma = gamma
@@ -74,12 +83,15 @@ class DTSequenceDataset:
 
         # 每条回合预处理后存入 list，索引 (回合id, 起点t0) -> 一个片段
         self.episodes = []
-        self.index = []          # list of (episode_idx, start_t0)
+        self.index = []  # list of (episode_idx, start_t0)
         self._build()
         self._quality_seq = [self.episodes[e]["quality"] for e, _ in self.index]
         # 统计用途的 RTG 值（不物化全部序列，只收集每个时刻的 RTG 标量和 mask）
-        self._rtg_values = np.concatenate(
-            [ep["rtg"] for ep in self.episodes]) if self.episodes else np.zeros(1)
+        self._rtg_values = (
+            np.concatenate([ep["rtg"] for ep in self.episodes])
+            if self.episodes
+            else np.zeros(1)
+        )
 
     def _build(self):
         ds = load_dataset(qualities=self.qualities, path=self.data_path)
@@ -94,11 +106,10 @@ class DTSequenceDataset:
                 obs = obs.astype(np.float32) / 255.0
             else:
                 obs = obs.astype(np.float32)
-            acts = np.asarray(t["actions"], dtype=np.float32)   # (T,4)
-            rtg = compute_rtg(t["rewards"], self.gamma)         # (T,)
+            acts = np.asarray(t["actions"], dtype=np.float32)  # (T,4)
+            rtg = compute_rtg(t["rewards"], self.gamma)  # (T,)
             length = len(acts)
-            ep = dict(obs=obs, acts=acts, rtg=rtg, length=length,
-                      quality=t["quality"])
+            ep = dict(obs=obs, acts=acts, rtg=rtg, length=length, quality=t["quality"])
             ep_idx = len(self.episodes)
             self.episodes.append(ep)
 
@@ -146,8 +157,7 @@ class DTSequenceDataset:
 
     def __getitem__(self, i):
         s, a, r, t, m = self._fetch(i)
-        return {"states": s, "actions": a, "rtg": r,
-                "timesteps": t, "mask": m}
+        return {"states": s, "actions": a, "rtg": r, "timesteps": t, "mask": m}
 
     def sample_batch(self, batch_size):
         """向量化批量采样：预分配 batch 缓冲，逐样本切片写入。
@@ -161,8 +171,9 @@ class DTSequenceDataset:
         if self.obs_type == "vision":
             states = np.zeros((batch_size, K, 84, 84, 3), dtype=np.float32)
         else:
-            states = np.zeros((batch_size, K, self.episodes[0]["obs"].shape[1]),
-                              dtype=np.float32)
+            states = np.zeros(
+                (batch_size, K, self.episodes[0]["obs"].shape[1]), dtype=np.float32
+            )
         actions = np.zeros((batch_size, K, 4), dtype=np.float32)
         rtg = np.zeros((batch_size, K, 1), dtype=np.float32)
         tarr = np.zeros((batch_size, K), dtype=np.int64)
@@ -185,8 +196,13 @@ class DTSequenceDataset:
                 rtg[j, pad:, 0] = ep["rtg"]
                 tarr[j, pad:] = np.arange(L)
                 mask[j, :pad] = 0.0
-        return {"states": states, "actions": actions, "rtg": rtg,
-                "timesteps": tarr, "mask": mask}
+        return {
+            "states": states,
+            "actions": actions,
+            "rtg": rtg,
+            "timesteps": tarr,
+            "mask": mask,
+        }
 
     def stats(self):
         return {

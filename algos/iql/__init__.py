@@ -9,6 +9,7 @@
 
 视觉主干复用 common.vision_encoder.NatureCNN，与在线 PPO 特征维度一致。
 """
-from .iql import IQLAgent, TwinQNetwork, ValueNetwork, GaussianPolicy
+
+from .iql import GaussianPolicy, IQLAgent, TwinQNetwork, ValueNetwork
 
 __all__ = ["IQLAgent", "TwinQNetwork", "ValueNetwork", "GaussianPolicy"]

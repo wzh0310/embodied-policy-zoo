@@ -7,6 +7,7 @@
 * ``load_config`` 返回普通 dict；``override`` 用点分隔路径覆盖嵌套字段，
   供命令行 ``--set model.K=30`` 这类覆盖复用。
 """
+
 import os
 from pathlib import Path
 from typing import Any, Dict, Iterable, Tuple
@@ -18,9 +19,9 @@ POLICY_CONFIG_DIR = REPO / "configs" / "policies"
 
 _PLACEHOLDERS = {
     "STUDIO_LAB_ROOT": lambda: os.environ.get(
-        "STUDIO_LAB_ROOT", str(REPO.parent / "mujoco-studio-lab")),
-    "OUTPUTS_DIR": lambda: os.environ.get(
-        "OUTPUTS_DIR", str(REPO.parent / "outputs")),
+        "STUDIO_LAB_ROOT", str(REPO.parent / "mujoco-studio-lab")
+    ),
+    "OUTPUTS_DIR": lambda: os.environ.get("OUTPUTS_DIR", str(REPO.parent / "outputs")),
     "REPO_ROOT": lambda: str(REPO),
 }
 
@@ -44,7 +45,8 @@ def load_config(name_or_path: str) -> Dict[str, Any]:
         candidate = POLICY_CONFIG_DIR / ("%s.yaml" % name_or_path)
         if not candidate.exists():
             raise FileNotFoundError(
-                "配置不存在: %s（也尝试了 %s）" % (name_or_path, candidate))
+                "配置不存在: %s（也尝试了 %s）" % (name_or_path, candidate)
+            )
         p = candidate
     with p.open("r", encoding="utf-8") as f:
         cfg = yaml.safe_load(f) or {}
@@ -101,6 +103,7 @@ def _literal(s: str) -> Any:
     if s[:1] in ("[", "{"):
         try:
             import json
+
             return json.loads(s)
         except ValueError:
             pass

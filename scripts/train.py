@@ -24,6 +24,7 @@
     python scripts/train.py --config configs/act_push_cube/bc_baseline.yaml --steps 5 \
         --device cpu --output-dir /tmp/bc_smoke --force
 """
+
 import argparse
 import os
 import shutil
@@ -41,7 +42,11 @@ while REPO in sys.path:
 sys.path.insert(0, REPO)
 
 from envs.paths import (  # noqa: E402
-    STUDIO_LAB, resolve_config_text, require_studio_lab, setup_sys_path, renderer_env,
+    STUDIO_LAB,
+    resolve_config_text,
+    require_studio_lab,
+    setup_sys_path,
+    renderer_env,
 )
 
 require_studio_lab()
@@ -54,26 +59,42 @@ import lerobot_push_cube_env  # noqa: E402,F401
 
 
 def parse_args():
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--config", default="configs/act_push_cube/act_full_train.yaml",
-                    help="训练配置 YAML（相对仓库根或绝对路径）")
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    ap.add_argument(
+        "--config",
+        default="configs/act_push_cube/act_full_train.yaml",
+        help="训练配置 YAML（相对仓库根或绝对路径）",
+    )
     ap.add_argument("--steps", type=int, default=None, help="覆盖配置中的 steps")
-    ap.add_argument("--batch-size", type=int, default=None, help="覆盖配置中的 batch_size")
+    ap.add_argument(
+        "--batch-size", type=int, default=None, help="覆盖配置中的 batch_size"
+    )
     ap.add_argument("--output-dir", default=None, help="覆盖配置中的 output_dir")
-    ap.add_argument("--device", default=None, choices=["cuda", "cpu"],
-                    help="覆盖 policy.device")
-    ap.add_argument("--num-workers", type=int, default=None,
-                    help="覆盖 DataLoader worker 数（0 = 单进程，便于冒烟/调试）")
-    ap.add_argument("--force", action="store_true",
-                    help="输出目录已存在时先删除（默认拒绝，防止误删历史 checkpoint）")
+    ap.add_argument(
+        "--device", default=None, choices=["cuda", "cpu"], help="覆盖 policy.device"
+    )
+    ap.add_argument(
+        "--num-workers",
+        type=int,
+        default=None,
+        help="覆盖 DataLoader worker 数（0 = 单进程，便于冒烟/调试）",
+    )
+    ap.add_argument(
+        "--force",
+        action="store_true",
+        help="输出目录已存在时先删除（默认拒绝，防止误删历史 checkpoint）",
+    )
     return ap.parse_args()
 
 
 def main():
     args = parse_args()
 
-    cfg_path = args.config if os.path.isabs(args.config) else os.path.join(REPO, args.config)
+    cfg_path = (
+        args.config if os.path.isabs(args.config) else os.path.join(REPO, args.config)
+    )
     if not os.path.isfile(cfg_path):
         raise SystemExit(f"[train] 配置文件不存在: {cfg_path}")
 
@@ -90,6 +111,7 @@ def main():
 
     try:
         import yaml
+
         cfg = yaml.safe_load(raw)
         out_dir = args.output_dir or cfg.get("output_dir")
         if out_dir:
@@ -131,6 +153,7 @@ def main():
         print("[train] launching LeRobot official trainer ...")
         sys.argv = ["lerobot_train"] + overrides
         from lerobot.scripts.lerobot_train import main
+
         main()
     finally:
         if os.path.exists(materialized):

@@ -625,3 +625,12 @@ embodied-policy-zoo/
 
 **版本**：`v1.0.0-policy-zoo-complete`（策略算法库阶段完成：五类算法统一接口、
 三套件对比基准、消融体系与全中文文档，见 [`docs/阶段总结.md`](docs/阶段总结.md)）。
+
+
+## 代码质量与测试
+
+- 格式：Python 源码统一用 `black`（行宽 88）格式化；`isort` 使用 black profile，
+  但含 `sys.path` 注入或显式导入顺序依赖的入口脚本会跳过，以免破坏环境注册副作用。
+- 测试：在对应 conda 环境、仓库根目录执行 `pytest` 一键运行（配置见 `pytest.ini`）。
+  覆盖环境重置/步进/观测维度、数据集读取与批次格式、模型前向与多步想象。
+- 开发工具版本见 `requirements-dev.txt`；许可证见 `LICENSE`（MIT）。

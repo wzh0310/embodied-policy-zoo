@@ -8,6 +8,7 @@
   2. load_policy_from_checkpoint 加载新 checkpoint
   3. 统一 eval（2 回合，随机起点关闭）验证接口无报错
 """
+
 import os
 import shutil
 import sys
@@ -57,12 +58,19 @@ def main() -> int:
         shutil.rmtree(out)
     try:
         from common.adapters import ACTPolicy
-        ACTPolicy.train(config="configs/act_push_cube/act_push_cube.yaml",
-                        steps=100, output_dir=out, force=True, device="cpu")
+
+        ACTPolicy.train(
+            config="configs/act_push_cube/act_push_cube.yaml",
+            steps=100,
+            output_dir=out,
+            force=True,
+            device="cpu",
+        )
         check("ACT 训练完成", os.path.isdir(out), out)
         ckpt = os.path.join(out, "checkpoints", "0100")
         if not os.path.isdir(ckpt):
             import glob
+
             hits = sorted(glob.glob(os.path.join(out, "checkpoints", "*")))
             ckpt = hits[-1] if hits else out
         eval_checkpoint(ckpt, "ACT")
@@ -76,10 +84,17 @@ def main() -> int:
         shutil.rmtree(out)
     try:
         from common.adapters import BCPolicy
-        BCPolicy.train(config="configs/act_push_cube/bc_baseline.yaml",
-                       steps=5, output_dir=out, force=True, device="cpu")
+
+        BCPolicy.train(
+            config="configs/act_push_cube/bc_baseline.yaml",
+            steps=5,
+            output_dir=out,
+            force=True,
+            device="cpu",
+        )
         check("BC 训练完成", os.path.isdir(out), out)
         import glob
+
         hits = sorted(glob.glob(os.path.join(out, "checkpoints", "*")))
         ckpt = hits[-1] if hits else out
         eval_checkpoint(ckpt, "BC")

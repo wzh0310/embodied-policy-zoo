@@ -9,6 +9,7 @@
     python utils/evaluate_vision.py --model <model.zip> --episodes 50 --device cuda
     python utils/evaluate_vision.py --model <model.zip> --episodes 50 --stochastic
 """
+
 import argparse
 import json
 import sys
@@ -25,6 +26,7 @@ from stable_baselines3 import PPO  # noqa: E402
 from stable_baselines3.common.vec_env import DummyVecEnv, VecFrameStack  # noqa: E402
 
 from envs.paths import setup_sys_path  # noqa: E402
+
 setup_sys_path()
 import pushcube_envs  # noqa: E402,F401
 
@@ -45,10 +47,13 @@ def main():
     args = ap.parse_args()
 
     def _f():
-        return gym.make(GYM_ID, obs_mode="rgb", rgb_preset=args.rgb_preset,
-                        disable_env_checker=True)
-    venv = VecFrameStack(DummyVecEnv([_f]), n_stack=args.frame_stack,
-                         channels_order="first")
+        return gym.make(
+            GYM_ID, obs_mode="rgb", rgb_preset=args.rgb_preset, disable_env_checker=True
+        )
+
+    venv = VecFrameStack(
+        DummyVecEnv([_f]), n_stack=args.frame_stack, channels_order="first"
+    )
     model = PPO.load(args.model, device=args.device)
 
     rewards, lengths, successes, cube_dists = [], [], [], []

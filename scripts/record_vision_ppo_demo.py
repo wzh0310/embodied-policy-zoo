@@ -11,6 +11,7 @@ Renderer 渲染双视角：左=global_cam（第三人称全景），右=top_cam�
   assets/videos/VISION_PPO_DEMO.mp4        合成成片
   assets/figures/vision_ppo_demo_preview.png 首帧预览
 """
+
 import argparse
 import json
 import os
@@ -24,6 +25,7 @@ from PIL import Image, ImageDraw
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 from envs.paths import setup_sys_path  # noqa: E402
+
 setup_sys_path()
 import pushcube_envs  # noqa: E402,F401
 
@@ -80,6 +82,7 @@ def rollout(env, model, scene, max_steps, device):
 
 def write_clip(frames, success, scene_id, out_path, fps=25):
     import cv2
+
     title = "VISION PPO - SUCCESS" if success else "VISION PPO - FAILURE"
     color_tag = "S" if success else "F"
     subt = "scene %d [%s]" % (scene_id, color_tag)
@@ -108,32 +111,54 @@ def main():
     payload = json.loads((REPO / args.scenes).read_text(encoding="utf-8"))
     scenes = payload["scenes"]
     by_id = {s["scene_id"]: s for s in scenes}
-    env = gym.make("PushCube-v0", obs_mode="rgb", rgb_preset="train",
-                   scene_override=True, disable_env_checker=True)
+    env = gym.make(
+        "PushCube-v0",
+        obs_mode="rgb",
+        rgb_preset="train",
+        scene_override=True,
+        disable_env_checker=True,
+    )
     model = PPO.load(args.checkpoint, device=args.device)
     clips_dir = REPO / "results" / "videos" / ".clips" / "vision_ppo"
 
     manifest = []
-    for scene_id, expect in ([(i, True) for i in args.success_ids] +
-                             [(i, False) for i in args.failure_ids]):
+    for scene_id, expect in [(i, True) for i in args.success_ids] + [
+        (i, False) for i in args.failure_ids
+    ]:
         scene = by_id[scene_id]
-        frames, dist, success, steps = rollout(env, model, scene, args.max_steps, args.device)
+        frames, dist, success, steps = rollout(
+            env, model, scene, args.max_steps, args.device
+        )
         tag = "success" if success else "failure"
         out = clips_dir / ("%02d_%s_scene%02d.mp4" % (len(manifest), tag, scene_id))
         write_clip(frames, success, scene_id, out)
-        manifest.append({
-            "clip": str(out.relative_to(REPO)), "scene_id": scene_id,
-            "expected": "success" if expect else "failure",
-            "actual": tag, "success": success, "dist": round(dist, 4), "steps": steps,
-        })
-        print("[DEMO] scene %02d expect=%s actual=%s steps=%d dist=%.4f -> %s" %
-              (scene_id, expect, success, steps, dist, out.name), flush=True)
+        manifest.append(
+            {
+                "clip": str(out.relative_to(REPO)),
+                "scene_id": scene_id,
+                "expected": "success" if expect else "failure",
+                "actual": tag,
+                "success": success,
+                "dist": round(dist, 4),
+                "steps": steps,
+            }
+        )
+        print(
+            "[DEMO] scene %02d expect=%s actual=%s steps=%d dist=%.4f -> %s"
+            % (scene_id, expect, success, steps, dist, out.name),
+            flush=True,
+        )
     env.close()
 
     # 首帧预览
-    prev = overlay(frames[0], "VISION PPO - %s" %
-                   ("SUCCESS" if success else "FAILURE"), "scene %d" % scene_id)
-    Image.fromarray(prev).save(REPO / "assets" / "figures" / "vision_ppo_demo_preview.png")
+    prev = overlay(
+        frames[0],
+        "VISION PPO - %s" % ("SUCCESS" if success else "FAILURE"),
+        "scene %d" % scene_id,
+    )
+    Image.fromarray(prev).save(
+        REPO / "assets" / "figures" / "vision_ppo_demo_preview.png"
+    )
 
     mf = clips_dir / "manifest.json"
     mf.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")

@@ -6,6 +6,7 @@
 所有检查汇总写入 results/metrics/VISION_PIPELINE_VERIFY.json。
 用法: python scripts/verify_vision_pipeline.py
 """
+
 import json
 import sys
 import time
@@ -49,7 +50,8 @@ def main():
     e = PushCubeEnv(obs_mode="rgb")
     tr, dm = e.get_rgb_image("train"), e.get_rgb_image("demo")
     r["get_rgb_image_presets"] = (
-        "PASS" if tr.shape == (1, 84, 84) and dm.shape == (3, 224, 224) else "FAIL")
+        "PASS" if tr.shape == (1, 84, 84) and dm.shape == (3, 224, 224) else "FAIL"
+    )
     e.close()
 
     # 3. reset 图像缓存失效
@@ -65,10 +67,13 @@ def main():
         xy = [env.reset(seed=seed)[1]["cube_start_xy"].copy() for _ in range(3)]
         env.close()
         return xy
+
     a, b, c = starts(7), starts(7), starts(8)
     r["reproducible_random_start"] = (
-        "PASS" if all(np.allclose(x, y) for x, y in zip(a, b))
-        and not np.allclose(a[0], c[0]) else "FAIL")
+        "PASS"
+        if all(np.allclose(x, y) for x, y in zip(a, b)) and not np.allclose(a[0], c[0])
+        else "FAIL"
+    )
 
     # 5. 动作归一化一致性（训练/推理同一边界，往返无损）
     e = PushCubeEnv(obs_mode="state")
@@ -76,8 +81,13 @@ def main():
     u = np.array([-1, 1, 0, 0.5], dtype=np.float32)
     phys = lo + (u + 1) / 2 * (hi - lo)
     back = 2 * (phys - lo) / (hi - lo) - 1
-    ok = (np.allclose(lo[:3], -0.02) and np.allclose(hi[:3], 0.02)
-          and lo[3] == 0 and hi[3] == 1 and np.allclose(back, u, atol=1e-5))
+    ok = (
+        np.allclose(lo[:3], -0.02)
+        and np.allclose(hi[:3], 0.02)
+        and lo[3] == 0
+        and hi[3] == 1
+        and np.allclose(back, u, atol=1e-5)
+    )
     r["action_normalization"] = "PASS" if ok else "FAIL"
     e.close()
 
@@ -92,11 +102,13 @@ def main():
     # 7. 训练档帧率（含同步 + 后处理全管线）
     e = PushCubeEnv(obs_mode="rgb")
     for _ in range(10):
-        e._get_rgb(); e._rgb_cache = None
+        e._get_rgb()
+        e._rgb_cache = None
     n = 400
     t0 = time.perf_counter()
     for _ in range(n):
-        e._get_rgb(); e._rgb_cache = None
+        e._get_rgb()
+        e._rgb_cache = None
     fps = n / (time.perf_counter() - t0)
     e.close()
     r["train_capture_fps"] = round(fps, 1)
@@ -106,8 +118,9 @@ def main():
     OUT.write_text(json.dumps(r, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(r, ensure_ascii=False, indent=2))
     print(f"[saved] {OUT}")
-    assert all(v == "PASS" for k, v in r.items() if isinstance(v, str)), \
-        "some checks failed"
+    assert all(
+        v == "PASS" for k, v in r.items() if isinstance(v, str)
+    ), "some checks failed"
 
 
 if __name__ == "__main__":

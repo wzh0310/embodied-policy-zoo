@@ -14,6 +14,7 @@
     python utils/record_video.py --model <final_model.zip> --view both \
         --seeds 0 1 2 --out-dir assets/videos/ppo
 """
+
 import argparse
 import os
 import sys
@@ -49,7 +50,17 @@ def render_frame(model, data, view, r_global, r_task):
     return np.concatenate([r_global.render(), r_task.render()], axis=1)
 
 
-def rollout(model, env, seed, max_steps, stochastic, randomize_start, view, fps, set_model_seed=False):
+def rollout(
+    model,
+    env,
+    seed,
+    max_steps,
+    stochastic,
+    randomize_start,
+    view,
+    fps,
+    set_model_seed=False,
+):
     """返回 (mp4路径或None, success, steps, final_dist)。"""
     if set_model_seed:
         model.set_random_seed(seed)
@@ -65,11 +76,14 @@ def rollout(model, env, seed, max_steps, stochastic, randomize_start, view, fps,
         unwrapped._prev_dist = unwrapped._cube_target_dist()
 
     import cv2
+
     r_global = mujoco.Renderer(unwrapped.model, height=224, width=224)
     r_task = mujoco.Renderer(unwrapped.model, height=224, width=224)
     frames, rewards = [], []
     for t in range(max_steps):
-        frames.append(render_frame(unwrapped.model, unwrapped.data, view, r_global, r_task))
+        frames.append(
+            render_frame(unwrapped.model, unwrapped.data, view, r_global, r_task)
+        )
         action, _ = model.predict(obs, deterministic=not stochastic)
         obs, reward, terminated, truncated, info = env.step(action)
         rewards.append(float(reward))
@@ -87,6 +101,7 @@ def rollout(model, env, seed, max_steps, stochastic, randomize_start, view, fps,
 
 def write_mp4(frames, path, fps):
     import cv2
+
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     h, w = frames[0].shape[:2]
@@ -100,18 +115,27 @@ def write_mp4(frames, path, fps):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--model", required=True, help="已保存的 SB3 模型 .zip")
     ap.add_argument("--view", choices=["global", "task", "both"], default="both")
     ap.add_argument("--seeds", type=int, nargs="+", default=list(range(8)))
     ap.add_argument("--max-steps", type=int, default=50)
     ap.add_argument("--fps", type=int, default=10)
-    ap.add_argument("--stochastic", action="store_true", help="用随机动作采样（增加轨迹多样性）")
-    ap.add_argument("--randomize-start", action="store_true", help="随机化立方体初始位姿")
+    ap.add_argument(
+        "--stochastic", action="store_true", help="用随机动作采样（增加轨迹多样性）"
+    )
+    ap.add_argument(
+        "--randomize-start", action="store_true", help="随机化立方体初始位姿"
+    )
     ap.add_argument("--out-dir", default="assets/videos/ppo_state")
     ap.add_argument("--num-videos", type=int, default=3, help="最多录制几条成功轨迹")
-    ap.add_argument("--set-model-seed", action="store_true", help="每个 seed 重置模型 RNG，使随机动作可复现")
+    ap.add_argument(
+        "--set-model-seed",
+        action="store_true",
+        help="每个 seed 重置模型 RNG，使随机动作可复现",
+    )
     args = ap.parse_args()
 
     model = PPO.load(args.model)
@@ -125,10 +149,20 @@ def main():
         if len(saved) >= args.num_videos:
             break
         frames, rewards, success, steps, dist = rollout(
-            model, env, seed, args.max_steps, args.stochastic,
-            args.randomize_start, args.view, args.fps, args.set_model_seed)
-        print("[record] seed=%d success=%s steps=%d dist=%.4f reward=%.3f" % (
-            seed, success, steps, dist, sum(rewards)))
+            model,
+            env,
+            seed,
+            args.max_steps,
+            args.stochastic,
+            args.randomize_start,
+            args.view,
+            args.fps,
+            args.set_model_seed,
+        )
+        print(
+            "[record] seed=%d success=%s steps=%d dist=%.4f reward=%.3f"
+            % (seed, success, steps, dist, sum(rewards))
+        )
         if success:
             out = out_dir / ("success_seed%d.mp4" % seed)
             write_mp4(frames, out, args.fps)
@@ -137,7 +171,9 @@ def main():
     env.close()
 
     if not saved:
-        print("[record] 未找到成功回合，未录制。可增加 --seeds 或启用 --randomize-start。")
+        print(
+            "[record] 未找到成功回合，未录制。可增加 --seeds 或启用 --randomize-start。"
+        )
     else:
         print("[record] 完成，共 %d 条成功视频:" % len(saved))
         for s in saved:

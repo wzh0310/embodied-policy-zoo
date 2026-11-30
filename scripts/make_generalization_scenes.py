@@ -8,6 +8,7 @@
 
 产出的 JSON 由三组算法共同读取，保证在同一种子场景下横向对比。
 """
+
 import argparse
 import json
 from pathlib import Path
@@ -36,18 +37,24 @@ def make_scenes(n=50, master_seed=20261122):
         table = TABLE_RGBA.copy()
         table[:3] = np.clip(table[:3] + rng.uniform(-0.08, 0.08, size=3), 0.05, 1.0)
         cube_rgba = CUBE_RGBA.copy()
-        cube_rgba[:3] = np.clip(cube_rgba[:3] + rng.uniform(-0.05, 0.05, size=3), 0.05, 1.0)
+        cube_rgba[:3] = np.clip(
+            cube_rgba[:3] + rng.uniform(-0.05, 0.05, size=3), 0.05, 1.0
+        )
         target_rgba = TARGET_RGBA.copy()
-        target_rgba[:3] = np.clip(target_rgba[:3] + rng.uniform(-0.05, 0.05, size=3), 0.05, 1.0)
-        scenes.append({
-            "scene_id": i,
-            "cube_xy": [round(float(v), 6) for v in cube],
-            "target_xy": [round(float(v), 6) for v in target],
-            "light_rgb": [round(float(v), 6) for v in light],
-            "table_rgba": [round(float(v), 6) for v in table],
-            "cube_rgba": [round(float(v), 6) for v in cube_rgba],
-            "target_rgba": [round(float(v), 6) for v in target_rgba],
-        })
+        target_rgba[:3] = np.clip(
+            target_rgba[:3] + rng.uniform(-0.05, 0.05, size=3), 0.05, 1.0
+        )
+        scenes.append(
+            {
+                "scene_id": i,
+                "cube_xy": [round(float(v), 6) for v in cube],
+                "target_xy": [round(float(v), 6) for v in target],
+                "light_rgb": [round(float(v), 6) for v in light],
+                "table_rgba": [round(float(v), 6) for v in table],
+                "cube_rgba": [round(float(v), 6) for v in cube_rgba],
+                "target_rgba": [round(float(v), 6) for v in target_rgba],
+            }
+        )
     return scenes
 
 
@@ -73,14 +80,22 @@ def main():
         },
         "scenes": scenes,
     }
-    out = Path(args.out) if args.out else REPO / "configs" / "generalization_scenes.json"
+    out = (
+        Path(args.out) if args.out else REPO / "configs" / "generalization_scenes.json"
+    )
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    d = np.array([np.linalg.norm(np.array(s["target_xy"]) - np.array(s["cube_xy"]))
-                  for s in scenes])
+    d = np.array(
+        [
+            np.linalg.norm(np.array(s["target_xy"]) - np.array(s["cube_xy"]))
+            for s in scenes
+        ]
+    )
     print("scenes ->", out, len(scenes))
-    print("cube-target distance: min %.3f mean %.3f max %.3f m" %
-          (d.min(), d.mean(), d.max()))
+    print(
+        "cube-target distance: min %.3f mean %.3f max %.3f m"
+        % (d.min(), d.mean(), d.max())
+    )
     print("SCENES_DONE")
 
 

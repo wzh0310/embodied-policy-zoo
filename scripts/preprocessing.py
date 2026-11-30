@@ -32,6 +32,7 @@ Actions (``action`` = [dx, dy, dz, gripper]):
     Raw action bounds (from envs/push_cube_env.py action_space):
         dx, dy, dz in [-0.02, 0.02];  gripper in [0, 1].
 """
+
 import json
 import os
 
@@ -45,14 +46,14 @@ ACTION_MIN = np.array([-0.02, -0.02, -0.02, 0.0], dtype=np.float64)
 ACTION_MAX = np.array([0.02, 0.02, 0.02, 1.0], dtype=np.float64)
 
 IMAGE_MEAN = 0.5
-IMAGE_SCALE = 0.5   # x_model = (x_[0,1] - 0.5) / 0.5 == x_[0,1]*2 - 1
+IMAGE_SCALE = 0.5  # x_model = (x_[0,1] - 0.5) / 0.5 == x_[0,1]*2 - 1
 
 
 def normalize_image(img):
     """uint8 HWC -> float32 CHW normalized to [-1, 1]."""
     x = np.asarray(img, dtype=np.float32)
     if x.ndim == 3 and x.shape[-1] in (1, 3, 4):
-        x = np.transpose(x, (2, 0, 1))       # HWC -> CHW
+        x = np.transpose(x, (2, 0, 1))  # HWC -> CHW
     x = x / 255.0
     return ((x - IMAGE_MEAN) / IMAGE_SCALE).astype(np.float32)
 
@@ -76,7 +77,7 @@ def load_action_stats(path=STATS_PATH):
     act = stats["action"]
     mean = np.asarray(act["mean"], dtype=np.float64)
     std = np.asarray(act["std"], dtype=np.float64)
-    std = np.where(std < 1e-8, 1.0, std)     # gripper dim has std == 0
+    std = np.where(std < 1e-8, 1.0, std)  # gripper dim has std == 0
     return mean, std
 
 
@@ -102,4 +103,7 @@ if __name__ == "__main__":
     print("  action : raw -> min-max -> [-1,1]  bounds=", ACTION_MIN, ACTION_MAX)
     mean, std = load_action_stats()
     print("  ACT z-score mean=", mean, " std=", std)
-    print("  roundtrip minmax:", denormalize_action_minmax(normalize_action_minmax([0.02, 0.0, -0.01, 0.5])))
+    print(
+        "  roundtrip minmax:",
+        denormalize_action_minmax(normalize_action_minmax([0.02, 0.0, -0.01, 0.5])),
+    )

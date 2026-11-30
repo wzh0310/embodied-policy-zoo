@@ -23,6 +23,7 @@
     # 可视化（重新生成全部对比曲线）
     python scripts/run.py plot
 """
+
 import argparse
 import os
 import subprocess
@@ -49,12 +50,22 @@ def build_parser():
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    ap.add_argument("command", choices=sorted(SUBCMD_SCRIPT),
-                    help="要执行的操作（train/eval/record/...）")
-    ap.add_argument("--algo", choices=["act", "bc"], default="act",
-                    help="算法名（train 时用于选择默认配置，仅为提示，不强制）")
-    ap.add_argument("rest", nargs=argparse.REMAINDER,
-                    help="透传给底层脚本的参数（例如 --config / --steps / --checkpoint）")
+    ap.add_argument(
+        "command",
+        choices=sorted(SUBCMD_SCRIPT),
+        help="要执行的操作（train/eval/record/...）",
+    )
+    ap.add_argument(
+        "--algo",
+        choices=["act", "bc"],
+        default="act",
+        help="算法名（train 时用于选择默认配置，仅为提示，不强制）",
+    )
+    ap.add_argument(
+        "rest",
+        nargs=argparse.REMAINDER,
+        help="透传给底层脚本的参数（例如 --config / --steps / --checkpoint）",
+    )
     return ap
 
 

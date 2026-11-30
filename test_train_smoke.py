@@ -11,6 +11,7 @@
 
 ACT / BC 在 lerobot 环境运行 test_train_smoke_act.py。
 """
+
 import glob
 import os
 import sys
@@ -52,8 +53,7 @@ def find_ckpt(out_dir: str):
 def eval_policy(policy, n_episodes=2, tag=""):
     env = eval_utils.make_eval_env(policy.obs_type, randomize_start=False)
     m = policy.eval(env, n_episodes=n_episodes, seed=123, max_steps=50)
-    check("%s eval 返回 EvalMetrics" % tag, isinstance(m, EvalMetrics),
-          str(m))
+    check("%s eval 返回 EvalMetrics" % tag, isinstance(m, EvalMetrics), str(m))
     env.close()
     return m
 
@@ -67,10 +67,17 @@ def main() -> int:
     print("\n[1] IQL train 100 steps")
     out = os.path.join(OUT, "iql100")
     try:
-        IQLPolicy.train(obs_type="state", qualities=["expert"], max_steps=100,
-                        batch_size=64, eval_every=999999,
-                        save_every=999999, log_every=50, device="cpu",
-                        out_dir=out)
+        IQLPolicy.train(
+            obs_type="state",
+            qualities=["expert"],
+            max_steps=100,
+            batch_size=64,
+            eval_every=999999,
+            save_every=999999,
+            log_every=50,
+            device="cpu",
+            out_dir=out,
+        )
         ck = find_ckpt(out)
         check("IQL 产物存在", ck is not None, ck or out)
         if ck:
@@ -83,9 +90,16 @@ def main() -> int:
     print("\n[2] DT train 100 steps")
     out = os.path.join(OUT, "dt100")
     try:
-        DTPolicy.train(obs_type="state", max_steps=100, batch_size=64,
-                       eval_every=999999, save_every=999999, log_every=50,
-                       device="cpu", out_dir=out)
+        DTPolicy.train(
+            obs_type="state",
+            max_steps=100,
+            batch_size=64,
+            eval_every=999999,
+            save_every=999999,
+            log_every=50,
+            device="cpu",
+            out_dir=out,
+        )
         ck = find_ckpt(out)
         check("DT 产物存在", ck is not None, ck or out)
         if ck:
@@ -98,9 +112,18 @@ def main() -> int:
     print("\n[3] PPO(state) train 128 steps")
     out = os.path.join(OUT, "ppo_state100")
     try:
-        PPOPolicy.train(total_timesteps=128, n_steps=64, batch_size=32,
-                        n_epochs=2, eval_freq=999999, save_freq=999999,
-                        seed=0, device="cpu", out_dir=OUT, name="ppo_state100")
+        PPOPolicy.train(
+            total_timesteps=128,
+            n_steps=64,
+            batch_size=32,
+            n_epochs=2,
+            eval_freq=999999,
+            save_freq=999999,
+            seed=0,
+            device="cpu",
+            out_dir=OUT,
+            name="ppo_state100",
+        )
         ck = find_ckpt(os.path.join(OUT, "ppo_state100"))
         check("PPO state 产物存在", ck is not None, ck or out)
         if ck:
@@ -113,9 +136,17 @@ def main() -> int:
     print("\n[4] PPO(vision) train 128 steps")
     out = os.path.join(OUT, "ppo_vision100")
     try:
-        PPOPolicy.train(obs_type="vision", total_timesteps=128, n_steps=64,
-                        batch_size=32, n_epochs=2, save_freq=999999,
-                        seed=0, device="cpu", out_dir=out)
+        PPOPolicy.train(
+            obs_type="vision",
+            total_timesteps=128,
+            n_steps=64,
+            batch_size=32,
+            n_epochs=2,
+            save_freq=999999,
+            seed=0,
+            device="cpu",
+            out_dir=out,
+        )
         ck = find_ckpt(out)
         check("PPO vision 产物存在", ck is not None, ck or out)
         if ck:
@@ -125,8 +156,7 @@ def main() -> int:
             obs = eval_utils.get_unified_obs(env, "vision")
             a = pol.predict(obs)
             env.close()
-            check("PPO vision predict 形状",
-                  np.asarray(a).reshape(-1).shape == (4,))
+            check("PPO vision predict 形状", np.asarray(a).reshape(-1).shape == (4,))
             eval_policy(pol, tag="PPO-vision")
     except Exception as e:  # noqa: BLE001
         check("PPO vision 流程", False, "%s: %s" % (type(e).__name__, e))

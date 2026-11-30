@@ -10,15 +10,15 @@
 
 SB3 的 predict 输出环境原生动作，无需反归一化。
 """
+
+import sys as _sys
 from collections import deque
 from pathlib import Path
-import sys as _sys
 from typing import Any, Dict, Optional
 
 import numpy as np
-
-from common.base_policy import BasePolicy, EvalMetrics
 from common import eval_utils
+from common.base_policy import BasePolicy, EvalMetrics
 
 
 def _repo_first(sys_module=None):
@@ -41,21 +41,26 @@ def _luma_chw(img_hwc: np.ndarray) -> np.ndarray:
     if img_hwc.ndim == 2:  # 已是灰度 HWC
         gray = img_hwc
     else:
-        gray = (0.299 * img_hwc[..., 0] + 0.587 * img_hwc[..., 1] +
-                0.114 * img_hwc[..., 2])
+        gray = (
+            0.299 * img_hwc[..., 0] + 0.587 * img_hwc[..., 1] + 0.114 * img_hwc[..., 2]
+        )
     return gray.astype(np.float32)[None]
 
 
 class PPOPolicy(BasePolicy):
+    """PPO 在线强化学习策略的 BasePolicy 适配层。"""
+
     algorithm = "PPO"
     obs_type = "state"
 
-    def __init__(self, model: Any, obs_type: str = "state",
-                 frame_stack: int = 0):
+    def __init__(self, model: Any, obs_type: str = "state", frame_stack: int = 0):
         self.model = model
         self.obs_type = obs_type
-        self.frame_stack = int(frame_stack) if int(frame_stack) > 0 else \
-            (4 if obs_type == "vision" else 0)
+        self.frame_stack = (
+            int(frame_stack)
+            if int(frame_stack) > 0
+            else (4 if obs_type == "vision" else 0)
+        )
         self.algorithm = "PPO-%s" % obs_type
         self._frames = None  # vision 路线的帧 deque
 
@@ -68,8 +73,9 @@ class PPOPolicy(BasePolicy):
         frame = _luma_chw(img)  # (1,84,84)
         if self._frames is None or len(self._frames) == 0:
             # 回合首帧填满整个堆叠窗口
-            self._frames = deque([frame.copy() for _ in range(self.frame_stack)],
-                                 maxlen=self.frame_stack)
+            self._frames = deque(
+                [frame.copy() for _ in range(self.frame_stack)], maxlen=self.frame_stack
+            )
         else:
             self._frames.append(frame)
         return np.concatenate(list(self._frames), axis=0)
@@ -80,60 +86,114 @@ class PPOPolicy(BasePolicy):
 
     # ---------- 核心接口 ----------
     def predict(self, state: Any, deterministic: bool = True) -> np.ndarray:
-        action, _ = self.model.predict(self._model_obs(state),
-                                       deterministic=deterministic)
+        action, _ = self.model.predict(
+            self._model_obs(state), deterministic=deterministic
+        )
         return np.asarray(action, dtype=np.float32).reshape(-1)
 
-    def eval(self, env: Any, n_episodes: int = 10, seed: int = 0,
-             max_steps: int = 50, **kwargs) -> EvalMetrics:
-        m = eval_utils.evaluate(env, self.predict, self.obs_type, n_episodes,
-                                seed, max_steps, on_reset=self.reset)
+    def eval(
+        self,
+        env: Any,
+        n_episodes: int = 10,
+        seed: int = 0,
+        max_steps: int = 50,
+        **kwargs
+    ) -> EvalMetrics:
+        m = eval_utils.evaluate(
+            env,
+            self.predict,
+            self.obs_type,
+            n_episodes,
+            seed,
+            max_steps,
+            on_reset=self.reset,
+        )
         return EvalMetrics(algorithm=self.algorithm, **m)
 
     def save(self, path: str) -> None:
         self.model.save(path)
 
     @classmethod
-    def load(cls, path: str, device: Optional[str] = None,
-             obs_type: Optional[str] = None, **kwargs) -> "PPOPolicy":
+    def load(
+        cls,
+        path: str,
+        device: Optional[str] = None,
+        obs_type: Optional[str] = None,
+        **kwargs
+    ) -> "PPOPolicy":
         from stable_baselines3 import PPO
+
         if obs_type is None:
             # 从路径猜测：含 vision/rgb/cnn 的视为视觉路线
             low = str(path).lower()
-            obs_type = "vision" if any(
-                k in low for k in ("vision", "rgb", "cnn")) else "state"
+            obs_type = (
+                "vision" if any(k in low for k in ("vision", "rgb", "cnn")) else "state"
+            )
         model = PPO.load(path, device=device or "cpu")
         return cls(model, obs_type=obs_type)
 
     # 两个训练脚本的 argparse 参数集不同（透传时按脚本白名单过滤）
     _STATE_ARGS = {
-        "total_timesteps", "n_steps", "batch_size", "learning_rate",
-        "ent_coef", "gamma", "gae_lambda", "clip_range", "n_epochs",
-        "seed", "n_envs", "eval_freq", "eval_episodes", "save_freq",
-        "out_dir", "name", "guided_reward",
+        "total_timesteps",
+        "n_steps",
+        "batch_size",
+        "learning_rate",
+        "ent_coef",
+        "gamma",
+        "gae_lambda",
+        "clip_range",
+        "n_epochs",
+        "seed",
+        "n_envs",
+        "eval_freq",
+        "eval_episodes",
+        "save_freq",
+        "out_dir",
+        "name",
+        "guided_reward",
     }
     _VISION_ARGS = {
-        "total_timesteps", "n_steps", "batch_size", "learning_rate",
-        "ent_coef", "gamma", "gae_lambda", "frame_stack", "rgb_preset",
-        "randomize_start", "start_xy_range", "seed", "save_freq",
-        "out_dir", "device", "clip_range", "max_grad_norm", "guided_reward",
-        "ee_weight", "cube_weight", "augment", "crop_pad",
-        "brightness_low", "brightness_high", "noise_std",
+        "total_timesteps",
+        "n_steps",
+        "batch_size",
+        "learning_rate",
+        "ent_coef",
+        "gamma",
+        "gae_lambda",
+        "frame_stack",
+        "rgb_preset",
+        "randomize_start",
+        "start_xy_range",
+        "seed",
+        "save_freq",
+        "out_dir",
+        "device",
+        "clip_range",
+        "max_grad_norm",
+        "guided_reward",
+        "ee_weight",
+        "cube_weight",
+        "augment",
+        "crop_pad",
+        "brightness_low",
+        "brightness_high",
+        "noise_std",
     }
 
     @classmethod
-    def train(cls, config: Optional[Dict[str, Any]] = None,
-              obs_type: str = "state", **kwargs) -> Any:
+    def train(
+        cls, config: Optional[Dict[str, Any]] = None, obs_type: str = "state", **kwargs
+    ) -> Any:
         """训练入口：转发给 algos/ppo/train_{state,vision}_ppo.py，按脚本
         argparse 白名单透传（两脚本参数集不同，未知参数会被 argparse 拒绝）。"""
         import runpy
         import sys
+
         _repo_first(sys)  # 兄弟仓库 utils 会遮蔽本仓库 utils，必须先归位
         cfg = config or {}
         merged = dict(cfg)
         merged.update({k: v for k, v in kwargs.items() if v is not None})
-        script = ("train_vision_ppo" if obs_type == "vision"
-                  else "train_state_ppo")
+        script = "train_vision_ppo" if obs_type == "vision" else "train_state_ppo"
         allowed = cls._VISION_ARGS if obs_type == "vision" else cls._STATE_ARGS
         argv = [script + ".py"]
         for key, val in merged.items():

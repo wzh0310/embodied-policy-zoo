@@ -9,6 +9,7 @@
 只用低维 state 观测（MLP 策略），不涉及图像渲染，headless 安全。
 用法: python scripts/verify_sb3_ppo_closedloop.py
 """
+
 import json
 import os
 from pathlib import Path
@@ -30,8 +31,11 @@ from stable_baselines3 import PPO  # noqa: E402
 report = {}
 print("=" * 64)
 print("[1] SB3 env_checker 二次验证")
-check_env(gym.make("PushCube-v0", obs_mode="state", disable_env_checker=True).unwrapped,
-          warn=True, skip_render_check=True)
+check_env(
+    gym.make("PushCube-v0", obs_mode="state", disable_env_checker=True).unwrapped,
+    warn=True,
+    skip_render_check=True,
+)
 report["sb3_env_checker"] = "pass"
 print("  check_env (SB3) PASS")
 
@@ -49,23 +53,30 @@ for t in range(n_steps):
     obs, reward, terminated, truncated, info = env.step(action)
     total_reward += float(reward)
     if t < 3:  # 打印前 3 步的观测/动作/奖励作为格式样例
-        print("  step %2d | obs[%s] a[%s] r=%.4f done=%s" % (
-            t + 1,
-            ", ".join("%.3f" % v for v in obs[:3]),
-            ", ".join("%+.4f" % v for v in action),
-            reward, bool(terminated or truncated)))
+        print(
+            "  step %2d | obs[%s] a[%s] r=%.4f done=%s"
+            % (
+                t + 1,
+                ", ".join("%.3f" % v for v in obs[:3]),
+                ", ".join("%+.4f" % v for v in action),
+                reward,
+                bool(terminated or truncated),
+            )
+        )
     if terminated or truncated:
         obs, _ = env.reset()
 env.close()
 
-report.update({
-    "algorithm": "PPO",
-    "policy": "MlpPolicy",
-    "obs_mode": "state",
-    "interaction_steps": n_steps,
-    "total_reward": round(total_reward, 4),
-    "no_errors": True,
-})
+report.update(
+    {
+        "algorithm": "PPO",
+        "policy": "MlpPolicy",
+        "obs_mode": "state",
+        "interaction_steps": n_steps,
+        "total_reward": round(total_reward, 4),
+        "no_errors": True,
+    }
+)
 print("  完成 %d 步交互, 累计奖励 %.4f, 无报错" % (n_steps, total_reward))
 
 out = RESULTS / "SB3_PPO_SMOKE.json"

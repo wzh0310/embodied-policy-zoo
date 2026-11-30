@@ -9,6 +9,7 @@
 
 录制/可视化逻辑由底层脚本实现；本脚本只负责注入配置并分发。
 """
+
 import sys
 
 from _entry_common import dispatch

@@ -18,3 +18,36 @@ MUJOCO_LOG.TXT
 
 # 样本效率消融用数据子集（make_subset.py 从原始数据派生，120MB，不入库）
 data/subsets/
+
+# ---- 代码质量治理：缓存 / 临时文件 ----
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+*.log
+*.pid
+.DS_Store
+.Thumbs.db
+
+# ---- 数据集大文件（可重建，不入库）----
+data/raw*/
+data/subsets/
+data/push_cube_demos_merged/
+datasets/raw*/
+*.npz
+*.hdf5
+*.h5
+*.parquet
+
+# ---- 模型权重与 checkpoint（可重建 / 体积大）----
+weights/
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.bin
+
+# ---- 虚拟环境 ----
+.venv/
+venv/

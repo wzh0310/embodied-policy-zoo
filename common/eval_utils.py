@@ -10,6 +10,7 @@
 
 所有适配器复用这些函数，保证评估口径完全一致（随机起点、奖励、步数、成功判定）。
 """
+
 import os
 import sys
 from pathlib import Path
@@ -23,6 +24,7 @@ if str(REPO) not in sys.path:
 
 # 渲染环境变量先于 gym/torch 导入（规避软件 EGL 与 CNN 初始化冲突）
 from envs.paths import setup_sys_path, renderer_env  # noqa: E402
+
 for _k, _v in renderer_env().items():
     os.environ.setdefault(_k, _v)
 setup_sys_path()
@@ -31,6 +33,7 @@ import gymnasium as gym  # noqa: E402
 import pushcube_envs  # noqa: E402,F401  触发 gym 注册
 
 from data.offline_dataset import load_meta  # noqa: E402
+from utils.actions import denormalize_action, normalize_action  # noqa: E402
 
 GYM_ID = "PushCube-v0"
 _META = load_meta()
@@ -43,21 +46,18 @@ _OBS_TYPES = ("state", "vision")
 def _check_obs_type(obs_type: str) -> str:
     """校验 obs_type 取值，拼错立即报错而不是静默走 vision 分支。"""
     if obs_type not in _OBS_TYPES:
-        raise ValueError(
-            "obs_type 必须是 %s 之一，得到 %r" % (_OBS_TYPES, obs_type))
+        raise ValueError("obs_type 必须是 %s 之一，得到 %r" % (_OBS_TYPES, obs_type))
     return obs_type
 
 
 def denorm_action(a: np.ndarray) -> np.ndarray:
     """[-1,1] -> 环境原生动作 low + (a+1)/2*(high-low)。"""
-    a = np.asarray(a, dtype=np.float32).reshape(-1)
-    return ACT_LOW + (a + 1.0) * 0.5 * (ACT_HIGH - ACT_LOW)
+    return denormalize_action(a, ACT_LOW, ACT_HIGH)
 
 
 def norm_action(a: np.ndarray) -> np.ndarray:
     """环境原生动作 -> [-1,1]（供把 SB3 动作喂给统一口径时反向对齐）。"""
-    a = np.asarray(a, dtype=np.float32).reshape(-1)
-    return 2.0 * (a - ACT_LOW) / (ACT_HIGH - ACT_LOW + 1e-8) - 1.0
+    return normalize_action(a, ACT_LOW, ACT_HIGH, clip=False)
 
 
 def seed_everything(seed: int) -> None:
@@ -67,10 +67,12 @@ def seed_everything(seed: int) -> None:
     因此任何训练或评估入口都应先调用本函数。
     """
     import random
+
     random.seed(seed)
     np.random.seed(seed)
     try:
         import torch
+
         torch.manual_seed(seed)
         if torch.cuda.is_available():
             torch.cuda.manual_seed_all(seed)
@@ -83,8 +85,8 @@ def get_obs(env: Any, obs_type: str) -> np.ndarray:
     if _check_obs_type(obs_type) == "state":
         return np.asarray(env.unwrapped._get_state(), dtype=np.float32)
     rgb = env.unwrapped._offscreen.get_rgb_image(
-        preset="train", gray=False, chw=False, normalize=False,
-        camera="top_cam")
+        preset="train", gray=False, chw=False, normalize=False, camera="top_cam"
+    )
     return np.asarray(rgb, dtype=np.float32) / 255.0
 
 
@@ -111,21 +113,29 @@ def get_unified_obs(env: Any, obs_type: str) -> Dict[str, Optional[np.ndarray]]:
     return {"state": state, "image": image}
 
 
-def make_eval_env(obs_type: str, randomize_start: bool = False,
-                  start_xy_range: float = 0.03) -> gym.Env:
+def make_eval_env(
+    obs_type: str, randomize_start: bool = False, start_xy_range: float = 0.03
+) -> gym.Env:
     """统一评估环境：随机起点开关决定是否为±range 连续成功率口径。"""
     _check_obs_type(obs_type)
-    return gym.make(GYM_ID,
-                    obs_mode="rgb" if obs_type == "vision" else "state",
-                    randomize_start=randomize_start,
-                    start_xy_range=start_xy_range,
-                    disable_env_checker=True)
+    return gym.make(
+        GYM_ID,
+        obs_mode="rgb" if obs_type == "vision" else "state",
+        randomize_start=randomize_start,
+        start_xy_range=start_xy_range,
+        disable_env_checker=True,
+    )
 
 
-def rollout(env: Any, act_fn: Callable[[Dict[str, Any]], np.ndarray],
-            obs_type: str, seed: int = 0, max_steps: int = 50,
-            on_reset: Optional[Callable[[], None]] = None,
-            record_frames: bool = False):
+def rollout(
+    env: Any,
+    act_fn: Callable[[Dict[str, Any]], np.ndarray],
+    obs_type: str,
+    seed: int = 0,
+    max_steps: int = 50,
+    on_reset: Optional[Callable[[], None]] = None,
+    record_frames: bool = False,
+):
     """单回合 rollout。``act_fn`` 接收 :func:`get_unified_obs` 输出的统一 dict
     （{"state": (13,), "image": HWC float[0,1] or None}），返回环境原生动作。
 
@@ -140,9 +150,15 @@ def rollout(env: Any, act_fn: Callable[[Dict[str, Any]], np.ndarray],
     frames = []
     for _ in range(max_steps):
         if record_frames:
-            frames.append(env.unwrapped._offscreen.get_rgb_image(
-                preset="train", gray=False, chw=False, normalize=False,
-                camera="top_cam"))
+            frames.append(
+                env.unwrapped._offscreen.get_rgb_image(
+                    preset="train",
+                    gray=False,
+                    chw=False,
+                    normalize=False,
+                    camera="top_cam",
+                )
+            )
         action = act_fn(get_unified_obs(env, obs_type))
         obs, r, term, trunc, info = env.step(np.asarray(action, dtype=np.float32))
         ep_reward += float(r)
@@ -150,15 +166,19 @@ def rollout(env: Any, act_fn: Callable[[Dict[str, Any]], np.ndarray],
         success = bool(info.get("success", False)) or success
         if term or trunc:
             break
-    return {"reward": ep_reward, "steps": steps,
-            "success": success, "frames": frames}
+    return {"reward": ep_reward, "steps": steps, "success": success, "frames": frames}
 
 
-def evaluate(env: Any, act_fn: Callable[[Dict[str, Any]], np.ndarray],
-             obs_type: str, n_episodes: int = 10, seed: int = 0,
-             max_steps: int = 50, on_reset=None,
-             on_episode_end: Optional[Callable[[Dict[str, Any]], None]] = None
-             ) -> Dict[str, Any]:
+def evaluate(
+    env: Any,
+    act_fn: Callable[[Dict[str, Any]], np.ndarray],
+    obs_type: str,
+    n_episodes: int = 10,
+    seed: int = 0,
+    max_steps: int = 50,
+    on_reset=None,
+    on_episode_end: Optional[Callable[[Dict[str, Any]], None]] = None,
+) -> Dict[str, Any]:
     """跑 n_episodes 回合，返回统一指标字典（与 EvalMetrics 字段一致）。
 
     评估前统一设置全局随机种子（random/numpy/torch），确保各算法在同一
@@ -171,8 +191,14 @@ def evaluate(env: Any, act_fn: Callable[[Dict[str, Any]], np.ndarray],
     seed_everything(seed)
     rewards, lengths, successes = [], [], []
     for ep in range(n_episodes):
-        result = rollout(env, act_fn, obs_type, seed=seed + ep,
-                         max_steps=max_steps, on_reset=on_reset)
+        result = rollout(
+            env,
+            act_fn,
+            obs_type,
+            seed=seed + ep,
+            max_steps=max_steps,
+            on_reset=on_reset,
+        )
         rewards.append(result["reward"])
         lengths.append(result["steps"])
         successes.append(result["success"])

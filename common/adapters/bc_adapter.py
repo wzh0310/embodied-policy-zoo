@@ -4,12 +4,15 @@
 BC 与 ACT 共用 make_policy / pre-post processor 流程，仅配置不同，
 因此直接复用 ACTPolicy 的推理与评估逻辑，只覆盖算法标识。
 """
+
 from typing import Any, Optional
 
 from .act_adapter import ACTPolicy
 
 
 class BCPolicy(ACTPolicy):
+    """行为克隆（BC）策略的 BasePolicy 适配层。"""
+
     algorithm = "BC"
 
     @classmethod

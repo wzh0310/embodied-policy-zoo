@@ -10,6 +10,7 @@
 --------------------
     python scripts/eval_checkpoint_curve.py --out results/metrics/CHECKPOINT_CURVE.json
 """
+
 import argparse
 import json
 import os
@@ -20,7 +21,9 @@ import numpy as np
 import torch
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-STUDIO_LAB = os.environ.get("STUDIO_LAB_ROOT", os.path.join(os.path.dirname(REPO), "mujoco-studio-lab"))
+STUDIO_LAB = os.environ.get(
+    "STUDIO_LAB_ROOT", os.path.join(os.path.dirname(REPO), "mujoco-studio-lab")
+)
 for p in (REPO, STUDIO_LAB, os.path.join(STUDIO_LAB, "envs")):
     if p not in sys.path:
         sys.path.insert(0, p)
@@ -31,7 +34,11 @@ from lerobot.policies.act.configuration_act import ACTConfig  # noqa: E402
 from lerobot.policies.factory import make_policy, make_pre_post_processors  # noqa: E402
 from push_cube_env import PushCubeEnv, TARGET_XY  # noqa: E402
 
-from eval_bc_comparison import FIXED_SEEDS, load_policy_from_checkpoint, run_episode  # noqa: E402
+from eval_bc_comparison import (
+    FIXED_SEEDS,
+    load_policy_from_checkpoint,
+    run_episode,
+)  # noqa: E402
 
 OUT_ROOT = os.environ.get("OUTPUTS_DIR", os.path.join(os.path.dirname(REPO), "outputs"))
 MODELS = {
@@ -42,19 +49,28 @@ STEPS = [1000, 2000, 3000, 4000]
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--out", default="results/metrics/CHECKPOINT_CURVE.json")
     ap.add_argument("--seeds", type=int, nargs="+", default=FIXED_SEEDS)
     args = ap.parse_args()
 
-    out_path = os.path.join(REPO, "results/metrics", args.out) \
-        if not (os.path.isabs(args.out) or args.out.startswith("results/metrics")) \
+    out_path = (
+        os.path.join(REPO, "results/metrics", args.out)
+        if not (os.path.isabs(args.out) or args.out.startswith("results/metrics"))
         else (args.out if os.path.isabs(args.out) else os.path.join(REPO, args.out))
+    )
 
     env = PushCubeEnv(image_obs=True, max_episode_steps=50)
-    result = {"protocol": {"n_seeds": len(args.seeds), "max_steps": 50,
-                           "success_threshold_m": 0.03}, "models": {}}
+    result = {
+        "protocol": {
+            "n_seeds": len(args.seeds),
+            "max_steps": 50,
+            "success_threshold_m": 0.03,
+        },
+        "models": {},
+    }
     for label, ckpt_root in MODELS.items():
         result["models"][label] = {}
         for step in STEPS:
@@ -73,12 +89,16 @@ def main():
                 dists.append(rec["dist"])
             rate = successes / len(args.seeds)
             result["models"][label][str(step)] = {
-                "success_rate": rate, "n_success": successes,
+                "success_rate": rate,
+                "n_success": successes,
                 "n_rollouts": len(args.seeds),
                 "avg_distance_error": float(np.mean(dists)),
             }
-            print(f"[curve] {label:4s} @{step:5d}  rate={rate:.3f} "
-                  f"({successes}/{len(args.seeds)})  dist={np.mean(dists):.4f}m", flush=True)
+            print(
+                f"[curve] {label:4s} @{step:5d}  rate={rate:.3f} "
+                f"({successes}/{len(args.seeds)})  dist={np.mean(dists):.4f}m",
+                flush=True,
+            )
             del policy, pre, post
             # 每完成一个 checkpoint 就落盘，防止中断丢失
             os.makedirs(os.path.dirname(out_path), exist_ok=True)

@@ -4,11 +4,13 @@
 所有图使用英文标签（容器缺中文字体），输入为 TrainingLogger 产出的
 history.json，或任意包含 eval 记录的 dict，保证跨算法画法一致。
 """
+
 import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
@@ -27,8 +29,9 @@ def _extract_eval(history: Dict[str, Any]):
     return steps, succ, rew
 
 
-def plot_success_curves(experiments: List[tuple], out_path,
-                        title="Success rate by algorithm", ylim=(0, 100)):
+def plot_success_curves(
+    experiments: List[tuple], out_path, title="Success rate by algorithm", ylim=(0, 100)
+):
     """多算法成功率对比图。
 
     experiments: [(label, history_path_or_dict), ...]
@@ -39,8 +42,15 @@ def plot_success_curves(experiments: List[tuple], out_path,
         hist = load_history(src) if isinstance(src, (str, Path)) else src
         s, r, _ = _extract_eval(hist)
         if s:
-            ax.plot(s, r, marker="o", ms=3, lw=1.8,
-                    color=colors[i % len(colors)], label=label)
+            ax.plot(
+                s,
+                r,
+                marker="o",
+                ms=3,
+                lw=1.8,
+                color=colors[i % len(colors)],
+                label=label,
+            )
     ax.set_xlabel("Training steps")
     ax.set_ylabel("Success rate (%)")
     ax.set_title(title)
@@ -55,8 +65,9 @@ def plot_success_curves(experiments: List[tuple], out_path,
     return out
 
 
-def plot_reward_curves(experiments: List[tuple], out_path,
-                       title="Episode reward by algorithm"):
+def plot_reward_curves(
+    experiments: List[tuple], out_path, title="Episode reward by algorithm"
+):
     """多算法平均奖励对比图。"""
     fig, ax = plt.subplots(figsize=(9, 5.5))
     colors = plt.cm.tab10.colors
@@ -64,8 +75,15 @@ def plot_reward_curves(experiments: List[tuple], out_path,
         hist = load_history(src) if isinstance(src, (str, Path)) else src
         s, _, rew = _extract_eval(hist)
         if s:
-            ax.plot(s, rew, marker="o", ms=3, lw=1.8,
-                    color=colors[i % len(colors)], label=label)
+            ax.plot(
+                s,
+                rew,
+                marker="o",
+                ms=3,
+                lw=1.8,
+                color=colors[i % len(colors)],
+                label=label,
+            )
     ax.set_xlabel("Training steps")
     ax.set_ylabel("Mean episode reward")
     ax.set_title(title)

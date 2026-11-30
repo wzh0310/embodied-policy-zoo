@@ -13,6 +13,7 @@
         --checkpoint /path/to/outputs/act_chunk40/checkpoints/004000 \
         --num-clips 4 --out-dir results/videos/.clips
 """
+
 import argparse
 import os
 import sys
@@ -20,7 +21,9 @@ import sys
 import numpy as np
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-STUDIO_LAB = os.environ.get("STUDIO_LAB_ROOT", os.path.join(os.path.dirname(REPO), "mujoco-studio-lab"))
+STUDIO_LAB = os.environ.get(
+    "STUDIO_LAB_ROOT", os.path.join(os.path.dirname(REPO), "mujoco-studio-lab")
+)
 for p in (REPO, STUDIO_LAB, os.path.join(STUDIO_LAB, "envs")):
     if p not in sys.path:
         sys.path.insert(0, p)
@@ -33,17 +36,23 @@ CANDIDATES = FIXED_SEEDS  # 复用评估同分布的 50 个种子，确保找到
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--checkpoint", required=True)
     ap.add_argument("--num-clips", type=int, default=4)
     ap.add_argument("--max-steps", type=int, default=50)
     ap.add_argument("--out-dir", default="results/videos/.clips")
-    ap.add_argument("--min-steps", type=int, default=15,
-                    help="过滤太短的回合（帧数不足则不选）")
+    ap.add_argument(
+        "--min-steps", type=int, default=15, help="过滤太短的回合（帧数不足则不选）"
+    )
     args = ap.parse_args()
 
-    out_dir = args.out_dir if os.path.isabs(args.out_dir) else os.path.join(REPO, args.out_dir)
+    out_dir = (
+        args.out_dir
+        if os.path.isabs(args.out_dir)
+        else os.path.join(REPO, args.out_dir)
+    )
     os.makedirs(out_dir, exist_ok=True)
     pol, pre, post = load_policy(args.checkpoint)
     device = next(pol.parameters()).device
@@ -56,21 +65,30 @@ def main():
             break
         if hasattr(pol, "reset"):
             pol.reset()
-        frames, dist, success, steps = rollout_dual(env, pol, pre, post, device, seed, args.max_steps)
+        frames, dist, success, steps = rollout_dual(
+            env, pol, pre, post, device, seed, args.max_steps
+        )
         if not success or len(frames) < args.min_steps:
             continue
         idx = len(clips)
         out = os.path.join(out_dir, "clip_%02d_seed%d.mp4" % (idx, seed))
         write_video(out, np.stack(frames), fps=50)
         clips.append((out, seed, steps, dist))
-        print("[clips] saved clip %d: seed=%d steps=%d dist=%.4f -> %s" % (
-            idx, seed, steps, dist, out), flush=True)
+        print(
+            "[clips] saved clip %d: seed=%d steps=%d dist=%.4f -> %s"
+            % (idx, seed, steps, dist, out),
+            flush=True,
+        )
     env.close()
 
     with open(os.path.join(out_dir, "clips_manifest.json"), "w") as f:
         import json
-        json.dump([{"path": c[0], "seed": c[1], "steps": c[2], "dist": c[3]} for c in clips],
-                  f, indent=2)
+
+        json.dump(
+            [{"path": c[0], "seed": c[1], "steps": c[2], "dist": c[3]} for c in clips],
+            f,
+            indent=2,
+        )
     print("[clips] total clips =", len(clips))
     print("CLIPS DONE")
 

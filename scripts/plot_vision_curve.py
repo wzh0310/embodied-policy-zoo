@@ -6,10 +6,12 @@
 用英文标签（容器 matplotlib 无中文字体）。
 用法: python scripts/plot_vision_curve.py --csv <progress.csv> --out <curve.png>
 """
+
 import argparse
 import csv
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
@@ -42,7 +44,10 @@ def main():
         axes[0].plot(steps, succ, color="#d62728", lw=1.5)
         # 滑动平均（20 点）
         if len(succ) >= 20:
-            sm = [sum(succ[max(0, i-19):i+1]) / min(i+1, 20) for i in range(len(succ))]
+            sm = [
+                sum(succ[max(0, i - 19) : i + 1]) / min(i + 1, 20)
+                for i in range(len(succ))
+            ]
             axes[0].plot(steps, sm, color="#d62728", lw=2.5, label="success % (MA20)")
             axes[0].legend(loc="upper left")
         axes[0].set_ylabel("Success rate (%)")
@@ -55,20 +60,28 @@ def main():
         ("train/value_loss", "#ff7f0e", "value loss"),
     ]:
         if any(key in r for r in rows):
-            axes[1].plot(steps, [r.get(key, 0) for r in rows], color=color, lw=1.2, label=label)
+            axes[1].plot(
+                steps, [r.get(key, 0) for r in rows], color=color, lw=1.2, label=label
+            )
     axes[1].set_ylabel("Loss")
     axes[1].legend(loc="upper right")
 
     # 3) explained variance
     if any("train/explained_variance" in r for r in rows):
-        axes[2].plot(steps, [r.get("train/explained_variance", 0) for r in rows],
-                     color="#2ca02c", lw=1.2)
+        axes[2].plot(
+            steps,
+            [r.get("train/explained_variance", 0) for r in rows],
+            color="#2ca02c",
+            lw=1.2,
+        )
         axes[2].axhline(0, color="gray", ls="--", lw=0.8)
     axes[2].set_ylabel("Explained var")
 
     # 4) fps
     if any("time/fps" in r for r in rows):
-        axes[3].plot(steps, [r.get("time/fps", 0) for r in rows], color="#9467bd", lw=1.2)
+        axes[3].plot(
+            steps, [r.get("time/fps", 0) for r in rows], color="#9467bd", lw=1.2
+        )
     axes[3].set_ylabel("FPS")
     axes[3].set_xlabel("Timesteps")
 

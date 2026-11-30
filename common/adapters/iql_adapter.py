@@ -5,16 +5,18 @@ IQL 原接口：``IQLAgent.act(obs, deterministic)`` 输出 [-1,1] 动作，
 ``eval_iql.evaluate_iql`` 负责环境 rollout 与反归一化。适配器复用这些能力，
 对外呈现统一的 predict/eval/save/load。
 """
+
 from pathlib import Path
 from typing import Any, Dict, Optional
 
 import numpy as np
-
-from common.base_policy import BasePolicy, EvalMetrics
 from common import eval_utils
+from common.base_policy import BasePolicy, EvalMetrics
 
 
 class IQLPolicy(BasePolicy):
+    """IQL 离线强化学习策略的 BasePolicy 适配层。"""
+
     algorithm = "IQL"
     obs_type = "state"
 
@@ -33,13 +35,19 @@ class IQLPolicy(BasePolicy):
         norm = self.agent.act(self._state_of(state), deterministic=deterministic)
         return eval_utils.denorm_action(norm)
 
-    def eval(self, env: Any, n_episodes: int = 10, seed: int = 0,
-             max_steps: int = 50, **kwargs) -> EvalMetrics:
+    def eval(
+        self,
+        env: Any,
+        n_episodes: int = 10,
+        seed: int = 0,
+        max_steps: int = 50,
+        **kwargs
+    ) -> EvalMetrics:
         def act_fn(obs):
             norm = self.agent.act(self._state_of(obs), deterministic=True)
             return eval_utils.denorm_action(norm)
-        m = eval_utils.evaluate(env, act_fn, self.obs_type, n_episodes,
-                                seed, max_steps)
+
+        m = eval_utils.evaluate(env, act_fn, self.obs_type, n_episodes, seed, max_steps)
         return EvalMetrics(algorithm=self.algorithm, **m)
 
     def save(self, path: str) -> None:
@@ -48,6 +56,7 @@ class IQLPolicy(BasePolicy):
     @classmethod
     def load(cls, path: str, device: Optional[str] = None, **kwargs) -> "IQLPolicy":
         from algos.iql.eval_iql import load_agent
+
         agent = load_agent(path, device=device)
         return cls(agent)
 
@@ -60,6 +69,7 @@ class IQLPolicy(BasePolicy):
         """
         import runpy
         import sys
+
         cfg_path = (config or {}).get("config") or kwargs.get("config")
         argv = ["train_iql.py"]
         if cfg_path:

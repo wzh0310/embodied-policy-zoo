@@ -9,13 +9,21 @@
 只在训练环境启用；评估/推理不包裹此 wrapper，保证评估确定性。
 随机性取自 gym 的 self.np_random，随 reset(seed=) 可复现。
 """
-import numpy as np
+
 import gymnasium as gym
+import numpy as np
 
 
 class VisionAugmentationWrapper(gym.ObservationWrapper):
-    def __init__(self, env, crop_pad=4, brightness=(0.85, 1.15),
-                 noise_std=0.03, enable_crop=True, enable_color=True):
+    def __init__(
+        self,
+        env,
+        crop_pad=4,
+        brightness=(0.85, 1.15),
+        noise_std=0.03,
+        enable_crop=True,
+        enable_color=True,
+    ):
         super().__init__(env)
         self.crop_pad = int(crop_pad)
         self.brightness = brightness
@@ -44,7 +52,7 @@ class VisionAugmentationWrapper(gym.ObservationWrapper):
             padded = np.pad(img, ((0, 0), (p, p), (p, p)), mode="edge")
             top = int(self.np_random.integers(0, 2 * p + 1))
             left = int(self.np_random.integers(0, 2 * p + 1))
-            img = padded[:, top:top + h, left:left + w]
+            img = padded[:, top : top + h, left : left + w]
         if self.enable_color:
             b = float(self.np_random.uniform(*self.brightness))
             img = img * b + self.np_random.normal(0.0, self.noise_std, size=img.shape)

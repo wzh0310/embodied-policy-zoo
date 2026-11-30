@@ -21,6 +21,7 @@
     python scripts/record_video.py \
         --checkpoint /path/to/outputs/act_push_cube_full/checkpoints/004000
 """
+
 import argparse
 import os
 import sys
@@ -31,7 +32,9 @@ import torch
 
 # ---- 跨仓路径解析 ----
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-STUDIO_LAB = os.environ.get("STUDIO_LAB_ROOT", os.path.join(os.path.dirname(REPO), "mujoco-studio-lab"))
+STUDIO_LAB = os.environ.get(
+    "STUDIO_LAB_ROOT", os.path.join(os.path.dirname(REPO), "mujoco-studio-lab")
+)
 if not os.path.isdir(STUDIO_LAB):
     raise SystemExit(
         f"[record] 找不到兄弟仓库 mujoco-studio-lab: {STUDIO_LAB}\n"
@@ -54,7 +57,9 @@ def load_policy(ckpt_dir):
         pretrained = ckpt_dir
     cfg = ACTConfig.from_pretrained(pretrained)
     cfg.device = "cuda" if torch.cuda.is_available() else "cpu"
-    pol = make_policy(cfg=cfg, env_cfg=make_env_config("push_cube"), pretrained_path=pretrained)
+    pol = make_policy(
+        cfg=cfg, env_cfg=make_env_config("push_cube"), pretrained_path=pretrained
+    )
     pol.eval()
     pre, post = make_pre_post_processors(policy_cfg=cfg, pretrained_path=pretrained)
     return pol, pre, post
@@ -78,9 +83,11 @@ def rollout_dual(env, pol, pre, post, device, seed, max_steps):
         img_chw = np.transpose(obs["image"], (2, 0, 1)).astype(np.float32) / 255.0
         canon = {
             "observation.images.main": torch.from_numpy(
-                np.ascontiguousarray(img_chw)[None]).to(device),
+                np.ascontiguousarray(img_chw)[None]
+            ).to(device),
             "observation.state": torch.from_numpy(
-                np.ascontiguousarray(obs["state"]).astype(np.float32)[None]).to(device),
+                np.ascontiguousarray(obs["state"]).astype(np.float32)[None]
+            ).to(device),
         }
         with torch.inference_mode():
             a = pol.select_action(pre(canon))
@@ -89,12 +96,16 @@ def rollout_dual(env, pol, pre, post, device, seed, max_steps):
             a = a["action"]
         if isinstance(a, torch.Tensor):
             a = a.detach().cpu().numpy()
-        raw = np.clip(np.asarray(a).reshape(-1)[:4], env.action_space.low, env.action_space.high)
+        raw = np.clip(
+            np.asarray(a).reshape(-1)[:4], env.action_space.low, env.action_space.high
+        )
 
         # 在 step 之前渲染当前帧的双视角
         r_global.update_scene(env.data, camera="global_cam")
         r_task.update_scene(env.data, camera="top_cam")
-        frames.append(np.concatenate([r_global.render(), r_task.render()], axis=1))  # (224,448,3)
+        frames.append(
+            np.concatenate([r_global.render(), r_task.render()], axis=1)
+        )  # (224,448,3)
 
         obs, reward, term, trunc, info = env.step(raw)
         if term or trunc:
@@ -107,8 +118,9 @@ def rollout_dual(env, pol, pre, post, device, seed, max_steps):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--checkpoint", required=True)
     ap.add_argument("--seeds", type=int, nargs="+", default=[100, 200, 300])
     ap.add_argument("--out", default="dual_view.mp4")
@@ -120,8 +132,12 @@ def main():
     env = PushCubeEnv(image_obs=True, max_episode_steps=args.max_steps)
     best = None
     for s in args.seeds:
-        frames, dist, success, steps = rollout_dual(env, pol, pre, post, device, s, args.max_steps)
-        print("[record] seed=%d success=%s steps=%d dist=%.4f" % (s, success, steps, dist))
+        frames, dist, success, steps = rollout_dual(
+            env, pol, pre, post, device, s, args.max_steps
+        )
+        print(
+            "[record] seed=%d success=%s steps=%d dist=%.4f" % (s, success, steps, dist)
+        )
         if success and (best is None or dist < best[1]):
             best = (frames, dist, s)
     env.close()
@@ -130,12 +146,19 @@ def main():
         print("[record] 没有成功回合，未录制视频。可尝试增加 --seeds。")
         return
     frames, dist, seed = best
-    out = args.out if os.path.isabs(args.out) else os.path.join(REPO, "results/videos", args.out)
+    out = (
+        args.out
+        if os.path.isabs(args.out)
+        else os.path.join(REPO, "results/videos", args.out)
+    )
     os.makedirs(os.path.dirname(out), exist_ok=True)
     from lerobot.utils.io_utils import write_video
+
     write_video(out, np.stack(frames), fps=10)
-    print("[record] wrote %s frames=%d shape=%s seed=%d dist=%.4f" % (
-        out, len(frames), np.stack(frames).shape, seed, dist))
+    print(
+        "[record] wrote %s frames=%d shape=%s seed=%d dist=%.4f"
+        % (out, len(frames), np.stack(frames).shape, seed, dist)
+    )
     print("RECORD DONE")
 
 

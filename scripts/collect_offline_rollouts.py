@@ -23,6 +23,7 @@
     python scripts/collect_offline_rollouts.py --kind medium --n 100 --seed-base 30000
     python scripts/collect_offline_rollouts.py --kind random --n 50 --seed-base 40000
 """
+
 import argparse
 import json
 import sys
@@ -33,6 +34,7 @@ import numpy as np
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 from envs.paths import setup_sys_path  # noqa: E402
+
 setup_sys_path()
 import gymnasium as gym  # noqa: E402
 import pushcube_envs  # noqa: E402,F401
@@ -66,15 +68,17 @@ def collect(env, kind, n, seed_base, model=None):
             # 84×84 RGB top_cam（train preset gray=False，CHW float32 [0,1]
             # -> HWC uint8，与降采样后的专家数据同格式）
             rgb = env.unwrapped._offscreen.get_rgb_image(
-                preset="train", gray=False, camera="top_cam")
+                preset="train", gray=False, camera="top_cam"
+            )
             imgs.append((np.clip(rgb, 0, 1) * 255).astype(np.uint8).transpose(1, 2, 0))
             states.append(env.unwrapped._get_state())  # (13,) float32
             if kind == "medium":
                 action, _ = model.predict(stack, deterministic=False)
                 action = np.asarray(action).reshape(-1)
             else:
-                action = np.random.uniform(env.action_space.low,
-                                           env.action_space.high).astype(np.float32)
+                action = np.random.uniform(
+                    env.action_space.low, env.action_space.high
+                ).astype(np.float32)
             acts.append(action)
             obs, r, term, trunc, info = env.step(action)
             rewards.append(float(r))
@@ -88,18 +92,22 @@ def collect(env, kind, n, seed_base, model=None):
             if done:
                 break
         n_success += int(success)
-        trajs.append({
-            "images": np.stack(imgs).astype(np.uint8),
-            "actions": np.stack(acts).astype(np.float32),
-            "states": np.stack(states).astype(np.float32),
-            "rewards": np.asarray(rewards, dtype=np.float32),
-            "dones": np.asarray(dones, dtype=bool),
-            "success": bool(success),
-            "seed": int(seed),
-        })
+        trajs.append(
+            {
+                "images": np.stack(imgs).astype(np.uint8),
+                "actions": np.stack(acts).astype(np.float32),
+                "states": np.stack(states).astype(np.float32),
+                "rewards": np.asarray(rewards, dtype=np.float32),
+                "dones": np.asarray(dones, dtype=bool),
+                "success": bool(success),
+                "seed": int(seed),
+            }
+        )
         if (i + 1) % 10 == 0 or i == 0:
-            print("[COLLECT %s] %d/%d success_so_far=%d" %
-                  (kind, i + 1, n, n_success), flush=True)
+            print(
+                "[COLLECT %s] %d/%d success_so_far=%d" % (kind, i + 1, n, n_success),
+                flush=True,
+            )
     return trajs, n_success
 
 
@@ -113,14 +121,15 @@ def main():
     args = ap.parse_args()
 
     seed_base = args.seed_base or (
-        SEED_BASE_MEDIUM if args.kind == "medium" else SEED_BASE_RANDOM)
+        SEED_BASE_MEDIUM if args.kind == "medium" else SEED_BASE_RANDOM
+    )
     np.random.seed(seed_base)
 
-    env = gym.make(GYM_ID, obs_mode="rgb", rgb_preset="train",
-                   disable_env_checker=True)
+    env = gym.make(GYM_ID, obs_mode="rgb", rgb_preset="train", disable_env_checker=True)
     model = None
     if args.kind == "medium":
         from stable_baselines3 import PPO
+
         model = PPO.load(VISION_CKPT, device=args.device)
         model.set_random_seed(seed_base)
 
@@ -135,21 +144,33 @@ def main():
     lengths = np.asarray([len(t["actions"]) for t in trajs], dtype=np.int64)
     successes = np.asarray([t["success"] for t in trajs], dtype=bool)
 
-    out = Path(args.out) if args.out else (
-        REPO / "data" / "raw" / ("%s_ppo_rollouts.npz" % args.kind))
+    out = (
+        Path(args.out)
+        if args.out
+        else (REPO / "data" / "raw" / ("%s_ppo_rollouts.npz" % args.kind))
+    )
     out.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(
-        out, images=images, actions=actions, states=states,
-        rewards=rewards, dones=dones, episode_lengths=lengths,
-        success=successes, seed_base=np.asarray(seed_base),
+        out,
+        images=images,
+        actions=actions,
+        states=states,
+        rewards=rewards,
+        dones=dones,
+        episode_lengths=lengths,
+        success=successes,
+        seed_base=np.asarray(seed_base),
         source=np.asarray("%s_rollout" % args.kind),
         policy=np.asarray(VISION_CKPT if args.kind == "medium" else "uniform_random"),
     )
     meta = {
-        "kind": args.kind, "n_traj": len(trajs), "n_steps": int(lengths.sum()),
+        "kind": args.kind,
+        "n_traj": len(trajs),
+        "n_steps": int(lengths.sum()),
         "success_count": int(n_success),
         "success_rate": round(n_success / len(trajs), 4),
-        "seed_base": int(seed_base), "out": str(out),
+        "seed_base": int(seed_base),
+        "out": str(out),
     }
     print("COLLECT_DONE", json.dumps(meta, ensure_ascii=False), flush=True)
 

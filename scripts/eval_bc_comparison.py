@@ -24,6 +24,7 @@ BC 基线是 ACT 关闭 CVAE/分块后的配置 (policy.type 仍为 act), 故共
         --checkpoint bc=/path/to/outputs/bc_baseline/checkpoints/004000 \
         --out results/metrics/BC_VS_ACT_COMPARISON.json
 """
+
 import argparse
 import json
 import os
@@ -34,7 +35,9 @@ import numpy as np
 import torch
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-STUDIO_LAB = os.environ.get("STUDIO_LAB_ROOT", os.path.join(os.path.dirname(REPO), "mujoco-studio-lab"))
+STUDIO_LAB = os.environ.get(
+    "STUDIO_LAB_ROOT", os.path.join(os.path.dirname(REPO), "mujoco-studio-lab")
+)
 if not os.path.isdir(STUDIO_LAB):
     raise SystemExit(f"[eval] 找不到兄弟仓库 mujoco-studio-lab: {STUDIO_LAB}")
 for p in (REPO, STUDIO_LAB, os.path.join(STUDIO_LAB, "envs")):
@@ -49,11 +52,56 @@ from push_cube_env import PushCubeEnv, TARGET_XY  # noqa: E402
 
 # 固定 50 个随机初始种子 (default_rng(4242) 在 [1000,99999] 生成, 无重复)。
 FIXED_SEEDS = [
-    47988, 78442, 85728, 67476, 11226, 24500, 71546, 18766, 85176, 35315,
-    3887, 16058, 14088, 31831, 94471, 24661, 92082, 54811, 93553, 91852,
-    3944, 44981, 54321, 76267, 73478, 57952, 65895, 51676, 5258, 66058,
-    82694, 94725, 45003, 91614, 6601, 72302, 83026, 13152, 27511, 91023,
-    61753, 71614, 32068, 35976, 43265, 22915, 94002, 91492, 70899, 81752,
+    47988,
+    78442,
+    85728,
+    67476,
+    11226,
+    24500,
+    71546,
+    18766,
+    85176,
+    35315,
+    3887,
+    16058,
+    14088,
+    31831,
+    94471,
+    24661,
+    92082,
+    54811,
+    93553,
+    91852,
+    3944,
+    44981,
+    54321,
+    76267,
+    73478,
+    57952,
+    65895,
+    51676,
+    5258,
+    66058,
+    82694,
+    94725,
+    45003,
+    91614,
+    6601,
+    72302,
+    83026,
+    13152,
+    27511,
+    91023,
+    61753,
+    71614,
+    32068,
+    35976,
+    43265,
+    22915,
+    94002,
+    91492,
+    70899,
+    81752,
 ]
 
 
@@ -67,7 +115,8 @@ def load_policy_from_checkpoint(ckpt_dir):
     policy = make_policy(cfg=cfg, env_cfg=env_cfg, pretrained_path=pretrained)
     policy.eval()
     preprocessor, postprocessor = make_pre_post_processors(
-        policy_cfg=cfg, pretrained_path=pretrained)
+        policy_cfg=cfg, pretrained_path=pretrained
+    )
     return policy, preprocessor, postprocessor, cfg
 
 
@@ -84,9 +133,11 @@ def run_episode(env, policy, pre, post, device, seed, max_steps):
         img_chw = np.transpose(obs["image"], (2, 0, 1)).astype(np.float32) / 255.0
         canon = {
             "observation.images.main": torch.from_numpy(
-                np.ascontiguousarray(img_chw)[None]).to(device),
+                np.ascontiguousarray(img_chw)[None]
+            ).to(device),
             "observation.state": torch.from_numpy(
-                np.ascontiguousarray(obs["state"]).astype(np.float32)[None]).to(device),
+                np.ascontiguousarray(obs["state"]).astype(np.float32)[None]
+            ).to(device),
         }
         with torch.inference_mode():
             processed = pre(canon)
@@ -104,8 +155,12 @@ def run_episode(env, policy, pre, post, device, seed, max_steps):
     cube = env.data.xpos[env._cube_body]
     dist = float(np.linalg.norm(cube[:2] - TARGET_XY))
     steps = int(info.get("steps", t + 1))
-    return {"success": bool(dist < 0.03), "steps": steps,
-            "dist": dist, "total_reward": float(reward)}
+    return {
+        "success": bool(dist < 0.03),
+        "steps": steps,
+        "dist": dist,
+        "total_reward": float(reward),
+    }
 
 
 def summarize(results, label, checkpoint, seeds):
@@ -117,9 +172,13 @@ def summarize(results, label, checkpoint, seeds):
         "n_rollouts": n,
         "success_rate": len(succ) / n if n else 0.0,
         "n_success": len(succ),
-        "avg_completion_steps": float(np.mean([r["steps"] for r in succ])) if succ else None,
+        "avg_completion_steps": (
+            float(np.mean([r["steps"] for r in succ])) if succ else None
+        ),
         "avg_distance_error": float(np.mean([r["dist"] for r in results])),
-        "avg_distance_error_success": float(np.mean([r["dist"] for r in succ])) if succ else None,
+        "avg_distance_error_success": (
+            float(np.mean([r["dist"] for r in succ])) if succ else None
+        ),
         "avg_total_reward": float(np.mean([r["total_reward"] for r in results])),
         "seeds": seeds,
         "per_episode": results,
@@ -127,12 +186,22 @@ def summarize(results, label, checkpoint, seeds):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--checkpoint", action="append", required=True,
-                    help="LABEL=PATH, 可重复。例: act=/path/to/ckpt")
-    ap.add_argument("--seeds", type=int, nargs="+", default=FIXED_SEEDS,
-                    help="固定种子列表; 默认即上述 50 个")
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    ap.add_argument(
+        "--checkpoint",
+        action="append",
+        required=True,
+        help="LABEL=PATH, 可重复。例: act=/path/to/ckpt",
+    )
+    ap.add_argument(
+        "--seeds",
+        type=int,
+        nargs="+",
+        default=FIXED_SEEDS,
+        help="固定种子列表; 默认即上述 50 个",
+    )
     ap.add_argument("--max-steps", type=int, default=50)
     ap.add_argument("--out", default="BC_VS_ACT_COMPARISON.json")
     args = ap.parse_args()
@@ -172,9 +241,17 @@ def main():
             results.append(rec)
         summaries[label] = summarize(results, label, path, seeds)
         s = summaries[label]
-        print("[eval] %-8s SUCCESS_RATE=%.3f (%d/%d) steps=%s dist=%.4fm" % (
-            label, s["success_rate"], s["n_success"], s["n_rollouts"],
-            s["avg_completion_steps"], s["avg_distance_error"]))
+        print(
+            "[eval] %-8s SUCCESS_RATE=%.3f (%d/%d) steps=%s dist=%.4fm"
+            % (
+                label,
+                s["success_rate"],
+                s["n_success"],
+                s["n_rollouts"],
+                s["avg_completion_steps"],
+                s["avg_distance_error"],
+            )
+        )
         del policy, pre, post
     env.close()
 

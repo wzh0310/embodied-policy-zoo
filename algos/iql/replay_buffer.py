@@ -10,6 +10,7 @@ bootstrap 目标。支持按质量分层采样（expert/medium/random）与 obs_
     buf = OfflineReplayBuffer(obs_type="vision")
     batch = buf.sample(256)   # dict: obs/action/reward/next_obs/done (numpy)
 """
+
 import sys
 from pathlib import Path
 
@@ -27,14 +28,12 @@ DEFAULT_QUALITIES = ["expert", "medium", "random"]
 class OfflineReplayBuffer:
     """把离线轨迹展平为转移集合，提供均匀随机 batch 采样。"""
 
-    def __init__(self, obs_type="vision", qualities=None, seed=0,
-                 data_path=None):
+    def __init__(self, obs_type="vision", qualities=None, seed=0, data_path=None):
         self.obs_type = obs_type
         self.qualities = list(qualities or DEFAULT_QUALITIES)
         self.data_path = data_path
         self.rng = np.random.default_rng(seed)
-        self.obs, self.actions, self.rewards, self.next_obs, self.dones = \
-            self._build()
+        self.obs, self.actions, self.rewards, self.next_obs, self.dones = self._build()
         # 视觉图像预先归一化到 [0,1] float32（NHWC）；状态原样 float32
         if self.obs_type == "vision":
             self.obs = self.obs.astype(np.float32) / 255.0
@@ -68,8 +67,13 @@ class OfflineReplayBuffer:
                     next_list.append(o[i])
                     done_list.append(1.0)
         stack = np.stack
-        return (stack(obs_list), stack(act_list), stack(rew_list),
-                stack(next_list), np.asarray(done_list, dtype=np.float32))
+        return (
+            stack(obs_list),
+            stack(act_list),
+            stack(rew_list),
+            stack(next_list),
+            np.asarray(done_list, dtype=np.float32),
+        )
 
     def __len__(self):
         return len(self.actions)

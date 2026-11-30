@@ -33,8 +33,9 @@
 
 适配器见 ``common/adapters/``，工厂见 ``common/registry.py``。
 """
+
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, asdict, field
+from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, Optional
 
 import numpy as np
@@ -59,13 +60,22 @@ class EvalMetrics:
     extra: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
+        """把策略配置序列化为可写入 JSON 的字典。
+
+        Returns:
+            dict: 扁平化的配置字典。"""
         return asdict(self)
 
     def __str__(self) -> str:
-        return ("%s | 成功 %.0f%% (%d/%d) | 奖励 %+.3f±%.3f | 步数 %.1f" % (
-            self.algorithm, 100 * self.success_rate, self.success_count,
-            self.n_episodes, self.mean_episode_reward, self.std_episode_reward,
-            self.mean_episode_steps))
+        return "%s | 成功 %.0f%% (%d/%d) | 奖励 %+.3f±%.3f | 步数 %.1f" % (
+            self.algorithm,
+            100 * self.success_rate,
+            self.success_count,
+            self.n_episodes,
+            self.mean_episode_reward,
+            self.std_episode_reward,
+            self.mean_episode_steps,
+        )
 
 
 class BasePolicy(ABC):
@@ -120,4 +130,8 @@ class BasePolicy(ABC):
 
     # ---------- 公共能力 ----------
     def describe(self) -> Dict[str, Any]:
+        """返回策略的简短描述，供实验报告与日志使用。
+
+        Returns:
+            dict: 含算法名与关键超参数的字典。"""
         return {"algorithm": self.algorithm, "obs_type": self.obs_type}

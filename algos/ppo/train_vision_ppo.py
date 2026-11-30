@@ -23,6 +23,7 @@ n_steps 2048 / batch 256 / ent_coef 0.01 / gamma 0.99。动作空间仍是末端
     python algos/ppo/train_vision_ppo.py                          # 默认 200 万步
     python algos/ppo/train_vision_ppo.py --total-timesteps 10000  # 小批量验证
 """
+
 import argparse
 import json
 import sys
@@ -41,13 +42,14 @@ from stable_baselines3.common.torch_layers import NatureCNN  # noqa: E402
 from stable_baselines3.common.vec_env import DummyVecEnv, VecFrameStack  # noqa: E402
 
 from envs.paths import OUTPUTS, setup_sys_path  # noqa: E402
+
 setup_sys_path()
 import pushcube_envs  # noqa: E402,F401  触发 gym 注册
 
 GYM_ID = "PushCube-v0"
 # 环境与 SB3 的视觉输入契约（见模块 docstring）
 CNN_KWARGS = dict(
-    normalize_images=False,           # 环境已 CHW + [0,1]
+    normalize_images=False,  # 环境已 CHW + [0,1]
     features_extractor_class=NatureCNN,
     features_extractor_kwargs=dict(features_dim=256),
 )
@@ -62,26 +64,42 @@ def parse_args():
     ap.add_argument("--ent-coef", type=float, default=0.01)
     ap.add_argument("--gamma", type=float, default=0.99)
     ap.add_argument("--gae-lambda", type=float, default=0.95)
-    ap.add_argument("--frame-stack", type=int, default=4,
-                    help="number of stacked frames (时序信息)")
-    ap.add_argument("--rgb-preset", type=str, default="train",
-                    choices=["train", "demo"])
+    ap.add_argument(
+        "--frame-stack", type=int, default=4, help="number of stacked frames (时序信息)"
+    )
+    ap.add_argument(
+        "--rgb-preset", type=str, default="train", choices=["train", "demo"]
+    )
     ap.add_argument("--randomize-start", action="store_true")
     ap.add_argument("--start-xy-range", type=float, default=0.03)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--save-freq", type=int, default=50_000)
     ap.add_argument("--out-dir", type=str, default=None)
     ap.add_argument("--device", type=str, default="cpu")
-    ap.add_argument("--clip-range", type=float, default=0.2,
-                    help="PPO policy clip range (震荡时减小，如 0.1)")
-    ap.add_argument("--max-grad-norm", type=float, default=0.5,
-                    help="gradient clipping norm (震荡时减小)")
-    ap.add_argument("--guided-reward", action="store_true",
-                    help="用 GuidedRewardWrapper 强化稠密引导（收敛慢时开启）")
+    ap.add_argument(
+        "--clip-range",
+        type=float,
+        default=0.2,
+        help="PPO policy clip range (震荡时减小，如 0.1)",
+    )
+    ap.add_argument(
+        "--max-grad-norm",
+        type=float,
+        default=0.5,
+        help="gradient clipping norm (震荡时减小)",
+    )
+    ap.add_argument(
+        "--guided-reward",
+        action="store_true",
+        help="用 GuidedRewardWrapper 强化稠密引导（收敛慢时开启）",
+    )
     ap.add_argument("--ee-weight", type=float, default=8.0)
     ap.add_argument("--cube-weight", type=float, default=15.0)
-    ap.add_argument("--augment", action="store_true",
-                    help="启用训练侧图像增强（随机裁剪+颜色抖动，防过拟合）")
+    ap.add_argument(
+        "--augment",
+        action="store_true",
+        help="启用训练侧图像增强（随机裁剪+颜色抖动，防过拟合）",
+    )
     ap.add_argument("--crop-pad", type=int, default=4)
     ap.add_argument("--brightness-low", type=float, default=0.85)
     ap.add_argument("--brightness-high", type=float, default=1.15)
@@ -91,21 +109,31 @@ def parse_args():
 
 def make_vec_env(args):
     def _f():
-        env = gym.make(GYM_ID, obs_mode="rgb", rgb_preset=args.rgb_preset,
-                       randomize_start=args.randomize_start,
-                       start_xy_range=args.start_xy_range,
-                       disable_env_checker=True)
+        env = gym.make(
+            GYM_ID,
+            obs_mode="rgb",
+            rgb_preset=args.rgb_preset,
+            randomize_start=args.randomize_start,
+            start_xy_range=args.start_xy_range,
+            disable_env_checker=True,
+        )
         if getattr(args, "guided_reward", False):
             from algos.ppo.guided_reward import GuidedRewardWrapper
-            env = GuidedRewardWrapper(env, ee_weight=args.ee_weight,
-                                      cube_weight=args.cube_weight)
+
+            env = GuidedRewardWrapper(
+                env, ee_weight=args.ee_weight, cube_weight=args.cube_weight
+            )
         if getattr(args, "augment", False):
             from algos.ppo.vision_augmentation import VisionAugmentationWrapper
+
             env = VisionAugmentationWrapper(
-                env, crop_pad=args.crop_pad,
+                env,
+                crop_pad=args.crop_pad,
                 brightness=(args.brightness_low, args.brightness_high),
-                noise_std=args.noise_std)
+                noise_std=args.noise_std,
+            )
         return env
+
     venv = DummyVecEnv([_f])
     # 帧堆叠：CHW 灰度 (1,84,84) x4 -> (4,84,84)，提供运动时序
     venv = VecFrameStack(venv, n_stack=args.frame_stack, channels_order="first")
@@ -114,31 +142,47 @@ def make_vec_env(args):
 
 def main():
     args = parse_args()
-    out_dir = Path(args.out_dir) if args.out_dir else (
-        OUTPUTS / "ppo_vision" / f"vision_s{args.seed}")
+    out_dir = (
+        Path(args.out_dir)
+        if args.out_dir
+        else (OUTPUTS / "ppo_vision" / f"vision_s{args.seed}")
+    )
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "logs").mkdir(exist_ok=True)
     (out_dir / "checkpoints").mkdir(exist_ok=True)
 
     venv = make_vec_env(args)
-    print(f"[obs] raw (1,84,84) -> stacked {venv.observation_space.shape} "
-          f"({args.frame_stack} frames, NatureCNN)")
+    print(
+        f"[obs] raw (1,84,84) -> stacked {venv.observation_space.shape} "
+        f"({args.frame_stack} frames, NatureCNN)"
+    )
 
     # 先构造策略（venv 尚未 reset / 渲染，GL 上下文未建立），再 learn。
-    model = PPO("CnnPolicy", venv, n_steps=args.n_steps,
-                batch_size=args.batch_size, learning_rate=args.learning_rate,
-                ent_coef=args.ent_coef, gamma=args.gamma,
-                gae_lambda=args.gae_lambda,
-                clip_range=args.clip_range, max_grad_norm=args.max_grad_norm,
-                policy_kwargs=CNN_KWARGS,
-                device=args.device, verbose=1, seed=args.seed,
-                tensorboard_log=str(out_dir / "logs"))
+    model = PPO(
+        "CnnPolicy",
+        venv,
+        n_steps=args.n_steps,
+        batch_size=args.batch_size,
+        learning_rate=args.learning_rate,
+        ent_coef=args.ent_coef,
+        gamma=args.gamma,
+        gae_lambda=args.gae_lambda,
+        clip_range=args.clip_range,
+        max_grad_norm=args.max_grad_norm,
+        policy_kwargs=CNN_KWARGS,
+        device=args.device,
+        verbose=1,
+        seed=args.seed,
+        tensorboard_log=str(out_dir / "logs"),
+    )
     logger = configure(str(out_dir / "logs"), ["csv", "stdout"])
     model.set_logger(logger)
 
-    ckpt = CheckpointCallback(save_freq=args.save_freq,
-                              save_path=str(out_dir / "checkpoints"),
-                              name_prefix="vision_ppo")
+    ckpt = CheckpointCallback(
+        save_freq=args.save_freq,
+        save_path=str(out_dir / "checkpoints"),
+        name_prefix="vision_ppo",
+    )
     model.learn(total_timesteps=args.total_timesteps, callback=[ckpt])
     model.save(str(out_dir / "final_model"))
     venv.close()

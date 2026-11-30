@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """绘制成功率曲线 + 数据量消融曲线（仅 Pillow），复用 plot_comparison_curves.panel。"""
+
 import json
 import os
 import sys
@@ -19,22 +20,54 @@ def plot_success_curve():
         data = json.load(f)
     series = []
     for label, name, color in [("act", "ACT (chunk40)", C_ACT), ("bc", "BC", C_BC)]:
-        pts = [(int(s), v["success_rate"] * 100)
-               for s, v in sorted(data["models"].get(label, {}).items(), key=lambda t: int(t[0]))]
+        pts = [
+            (int(s), v["success_rate"] * 100)
+            for s, v in sorted(
+                data["models"].get(label, {}).items(), key=lambda t: int(t[0])
+            )
+        ]
         if pts:
             series.append((name, color, pts))
     W, H = 1040, 620
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
-    d.text((W / 2, 16), "Success Rate vs Training Steps", fill=TXT, font=font(22, True), anchor="ma")
-    d.text((W / 2, 46), "identical 50 fixed seeds / model; success = cube within 3 cm of target",
-           fill=SUB, font=font(13), anchor="ma")
-    best = panel(d, 20, 72, W - 40, 480, series,
-                 "Task success rate on identical test set", "success rate (%)",
-                 4000, "max", ymin=0, ymax=100, xticks=[1000, 2000, 3000, 4000])
-    d.text((W / 2, 570), "Peak: " + "  |  ".join(
-        f"{lb} {by:.1f}% @ step {int(bx)}" for lb, bx, by, *_ in best),
-        fill=TXT, font=font(13), anchor="ma")
+    d.text(
+        (W / 2, 16),
+        "Success Rate vs Training Steps",
+        fill=TXT,
+        font=font(22, True),
+        anchor="ma",
+    )
+    d.text(
+        (W / 2, 46),
+        "identical 50 fixed seeds / model; success = cube within 3 cm of target",
+        fill=SUB,
+        font=font(13),
+        anchor="ma",
+    )
+    best = panel(
+        d,
+        20,
+        72,
+        W - 40,
+        480,
+        series,
+        "Task success rate on identical test set",
+        "success rate (%)",
+        4000,
+        "max",
+        ymin=0,
+        ymax=100,
+        xticks=[1000, 2000, 3000, 4000],
+    )
+    d.text(
+        (W / 2, 570),
+        "Peak: "
+        + "  |  ".join(f"{lb} {by:.1f}% @ step {int(bx)}" for lb, bx, by, *_ in best),
+        fill=TXT,
+        font=font(13),
+        anchor="ma",
+    )
     out = os.path.join(M, "SUCCESS_CURVE.png")
     img.save(out)
     print("saved", out)
@@ -43,14 +76,27 @@ def plot_success_curve():
 def plot_data_ablation():
     with open(os.path.join(M, "DATA_ABLATION.json")) as f:
         data = json.load(f)
-    pts = [(int(n), v["success_rate"] * 100)
-           for n, v in sorted(data["models"].items(), key=lambda t: int(t[0]))]
+    pts = [
+        (int(n), v["success_rate"] * 100)
+        for n, v in sorted(data["models"].items(), key=lambda t: int(t[0]))
+    ]
     W, H = 900, 600
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
-    d.text((W / 2, 16), "Data-Scale Ablation (ACT)", fill=TXT, font=font(22, True), anchor="ma")
-    d.text((W / 2, 46), "identical ACT config / 4000 steps / 50 fixed seeds; only demo count varies",
-           fill=SUB, font=font(13), anchor="ma")
+    d.text(
+        (W / 2, 16),
+        "Data-Scale Ablation (ACT)",
+        fill=TXT,
+        font=font(22, True),
+        anchor="ma",
+    )
+    d.text(
+        (W / 2, 46),
+        "identical ACT config / 4000 steps / 50 fixed seeds; only demo count varies",
+        fill=SUB,
+        font=font(13),
+        anchor="ma",
+    )
     # 专用面板：x=数据量
     pad_l, pad_r, pad_t, pad_b = 70, 30, 60, 60
     px0, py0 = pad_l, pad_t
@@ -73,11 +119,27 @@ def plot_data_ablation():
     if len(xy) > 1:
         d.line(xy, fill=C_ACT, width=3, joint="curve")
     for (x, y), (bx, by) in zip(pts, xy):
-        d.ellipse([bx - 6, by - 6, bx + 6, by + 6], fill=C_ACT, outline=(255, 255, 255), width=2)
+        d.ellipse(
+            [bx - 6, by - 6, bx + 6, by + 6],
+            fill=C_ACT,
+            outline=(255, 255, 255),
+            width=2,
+        )
         d.text((bx, by - 16), f"{y:.1f}%", fill=C_ACT, font=font(13, True), anchor="ma")
-    d.text((W / 2, 92), "Task success rate vs number of expert demonstrations",
-           fill=TXT, font=font(16, True), anchor="ma")
-    d.text((px0 + pw / 2, py0 + ph + 26), "Number of demonstrations", fill=SUB, font=font(12), anchor="ma")
+    d.text(
+        (W / 2, 92),
+        "Task success rate vs number of expert demonstrations",
+        fill=TXT,
+        font=font(16, True),
+        anchor="ma",
+    )
+    d.text(
+        (px0 + pw / 2, py0 + ph + 26),
+        "Number of demonstrations",
+        fill=SUB,
+        font=font(12),
+        anchor="ma",
+    )
     note = "100 demos unavailable: merged dataset has only 63 successful episodes (v2=40 + v3b success=23)."
     d.text((W / 2, H - 24), note, fill=SUB, font=font(11), anchor="ma")
     out = os.path.join(M, "DATA_ABLATION_CURVE.png")

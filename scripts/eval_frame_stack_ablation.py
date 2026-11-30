@@ -15,6 +15,7 @@ k=4 是 sanity check：必须复现 泛化测试 泛化基线（视觉 PPO 10/50
 评估协议与 eval_generalization.py 完全一致：同一 50 场景、50 步上限、3cm 半径、
 每场景 scene_id 派生固定随机种子。输出逐场景 JSON + 汇总 Markdown。
 """
+
 import argparse
 import json
 import sys
@@ -25,6 +26,7 @@ import numpy as np
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 from envs.paths import setup_sys_path  # noqa: E402
+
 setup_sys_path()
 import pushcube_envs  # noqa: E402,F401
 
@@ -53,8 +55,13 @@ def run(scenes, ckpt, k, max_steps, device):
     import gymnasium as gym
     from stable_baselines3 import PPO
 
-    env = gym.make(GYM_ID, obs_mode="rgb", rgb_preset="train",
-                   scene_override=True, disable_env_checker=True)
+    env = gym.make(
+        GYM_ID,
+        obs_mode="rgb",
+        rgb_preset="train",
+        scene_override=True,
+        disable_env_checker=True,
+    )
     model = PPO.load(ckpt, device=device)
     records = []
     for scene in scenes:
@@ -76,16 +83,21 @@ def run(scenes, ckpt, k, max_steps, device):
         u = env.unwrapped
         cube = u.data.xpos[u._cube_body]
         dist = float(np.linalg.norm(cube[:2] - u.target_xy))
-        records.append({
-            "scene_id": int(scene["scene_id"]),
-            "success": bool(dist < SUCCESS_RADIUS),
-            "steps": int(u._steps),
-            "final_dist": round(dist, 6),
-            "reward": round(ep_reward, 4),
-            "fell_off": bool(u._cube_fell_off()),
-        })
-        print("[FRAME_STACK k=%d] scene %02d success=%s dist=%.4f" %
-              (k, records[-1]["scene_id"], records[-1]["success"], dist), flush=True)
+        records.append(
+            {
+                "scene_id": int(scene["scene_id"]),
+                "success": bool(dist < SUCCESS_RADIUS),
+                "steps": int(u._steps),
+                "final_dist": round(dist, 6),
+                "reward": round(ep_reward, 4),
+                "fell_off": bool(u._cube_fell_off()),
+            }
+        )
+        print(
+            "[FRAME_STACK k=%d] scene %02d success=%s dist=%.4f"
+            % (k, records[-1]["scene_id"], records[-1]["success"], dist),
+            flush=True,
+        )
     env.close()
     return records
 
@@ -107,7 +119,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--scenes", default="configs/generalization_scenes.json")
     ap.add_argument("--checkpoint", default=CKPT)
-    ap.add_argument("--out", default="results/metrics/generalization/FRAME_STACK_ABLATION.json")
+    ap.add_argument(
+        "--out", default="results/metrics/generalization/FRAME_STACK_ABLATION.json"
+    )
     ap.add_argument("--max-steps", type=int, default=50)
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--ks", type=int, nargs="+", default=[1, 2, 4])
@@ -137,8 +151,11 @@ def main():
             "success_sequence": "".join("1" if r["success"] else "0" for r in recs),
             "per_scene": recs,
         }
-        print("[FRAME_STACK k=%d] success_rate=%.3f (%d/%d)" %
-              (k, s["success_rate"], s["success_count"], len(scenes)), flush=True)
+        print(
+            "[FRAME_STACK k=%d] success_rate=%.3f (%d/%d)"
+            % (k, s["success_rate"], s["success_count"], len(scenes)),
+            flush=True,
+        )
 
     # sanity check: k=4 must match generalization baseline 20% (10/50)
     k4 = out["configs"].get("4")

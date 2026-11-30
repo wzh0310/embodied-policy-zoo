@@ -10,6 +10,7 @@ setpts 慢放（默认 4 倍，即每帧重复约 4 次），片段间插入固�
   python scripts/compose_vision_demo.py --slow-factor 4.0
   python scripts/compose_vision_demo.py --slow-factor 6.0   # 想更慢
 """
+
 import argparse
 import subprocess
 from pathlib import Path
@@ -19,12 +20,19 @@ REPO = Path(__file__).resolve().parents[1]
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--clips-dir",
-                    default="results/videos/.clips/vision_ppo")
-    ap.add_argument("--slow-factor", type=float, default=4.0,
-                    help="慢放倍数，每帧重复约该数值次（默认 4）")
-    ap.add_argument("--separator-sec", type=float, default=1.0,
-                    help="片段间黑屏秒数，不随慢放拉长（默认 1）")
+    ap.add_argument("--clips-dir", default="results/videos/.clips/vision_ppo")
+    ap.add_argument(
+        "--slow-factor",
+        type=float,
+        default=4.0,
+        help="慢放倍数，每帧重复约该数值次（默认 4）",
+    )
+    ap.add_argument(
+        "--separator-sec",
+        type=float,
+        default=1.0,
+        help="片段间黑屏秒数，不随慢放拉长（默认 1）",
+    )
     ap.add_argument("--out", default="assets/videos/VISION_PPO_DEMO.mp4")
     args = ap.parse_args()
 
@@ -36,17 +44,47 @@ def main():
     for c in clips:
         out = clips_dir / ("slow_" + c.name)
         subprocess.run(
-            ["ffmpeg", "-y", "-v", "error", "-i", str(c),
-             "-vf", "setpts=%.4f*PTS" % args.slow_factor, "-r", "25",
-             "-c:v", "libx264", "-pix_fmt", "yuv420p", str(out)], check=True)
+            [
+                "ffmpeg",
+                "-y",
+                "-v",
+                "error",
+                "-i",
+                str(c),
+                "-vf",
+                "setpts=%.4f*PTS" % args.slow_factor,
+                "-r",
+                "25",
+                "-c:v",
+                "libx264",
+                "-pix_fmt",
+                "yuv420p",
+                str(out),
+            ],
+            check=True,
+        )
         slowed.append(out)
         print("[COMPOSE] slowed x%.1f -> %s" % (args.slow_factor, out.name))
 
     sep = clips_dir / "separator.mp4"
     subprocess.run(
-        ["ffmpeg", "-y", "-v", "error", "-f", "lavfi",
-         "-i", "color=c=black:s=448x224:d=%.1f:r=25" % args.separator_sec,
-         "-c:v", "libx264", "-pix_fmt", "yuv420p", str(sep)], check=True)
+        [
+            "ffmpeg",
+            "-y",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=black:s=448x224:d=%.1f:r=25" % args.separator_sec,
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            str(sep),
+        ],
+        check=True,
+    )
 
     lst = clips_dir / "concat_slow.txt"
     lines = []
@@ -59,11 +97,34 @@ def main():
     out = REPO / args.out
     out.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(
-        ["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0",
-         "-i", str(lst), "-c:v", "libx264", "-pix_fmt", "yuv420p",
-         "-movflags", "+faststart", str(out)], check=True)
-    print("COMPOSE_DONE ->", out, out.stat().st_size, "bytes",
-          "slow_factor=%.1f" % args.slow_factor)
+        [
+            "ffmpeg",
+            "-y",
+            "-v",
+            "error",
+            "-f",
+            "concat",
+            "-safe",
+            "0",
+            "-i",
+            str(lst),
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-movflags",
+            "+faststart",
+            str(out),
+        ],
+        check=True,
+    )
+    print(
+        "COMPOSE_DONE ->",
+        out,
+        out.stat().st_size,
+        "bytes",
+        "slow_factor=%.1f" % args.slow_factor,
+    )
 
 
 if __name__ == "__main__":

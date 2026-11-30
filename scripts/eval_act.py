@@ -19,6 +19,7 @@ Run (lerobot env):
       --seeds 100 200 300 --episodes-per-seed 10 \
       --out data/eval_act_metrics.json
 """
+
 import argparse
 import json
 import os
@@ -34,7 +35,8 @@ sys.path.insert(0, os.path.join(REPO, "envs"))
 
 import lerobot_push_cube_env as lc  # noqa: E402
 from lerobot.policies.factory import (  # noqa: E402
-    make_policy, make_pre_post_processors,
+    make_policy,
+    make_pre_post_processors,
 )
 from lerobot.policies.act.configuration_act import ACTConfig  # noqa: E402
 from push_cube_env import PushCubeEnv, TARGET_XY  # noqa: E402
@@ -46,6 +48,7 @@ def load_policy_from_checkpoint(ckpt_dir):
     if not os.path.isdir(pretrained):
         pretrained = ckpt_dir
     from lerobot.envs import make_env_config
+
     cfg = ACTConfig.from_pretrained(pretrained)
     cfg.device = "cuda" if torch.cuda.is_available() else "cpu"
     # make_policy needs either ds_meta or env_cfg; the checkpoint config already
@@ -54,7 +57,8 @@ def load_policy_from_checkpoint(ckpt_dir):
     policy = make_policy(cfg=cfg, env_cfg=env_cfg, pretrained_path=pretrained)
     policy.eval()
     preprocessor, postprocessor = make_pre_post_processors(
-        policy_cfg=cfg, pretrained_path=pretrained,
+        policy_cfg=cfg,
+        pretrained_path=pretrained,
     )
     return policy, preprocessor, postprocessor, cfg
 
@@ -88,9 +92,11 @@ def run_episode(env, policy, pre, post, device, seed, max_steps, render_frames=F
         img_chw = np.transpose(obs["image"], (2, 0, 1)).astype(np.float32) / 255.0
         canon = {
             "observation.images.main": torch.from_numpy(
-                np.ascontiguousarray(img_chw)[None]).to(device),
+                np.ascontiguousarray(img_chw)[None]
+            ).to(device),
             "observation.state": torch.from_numpy(
-                np.ascontiguousarray(obs["state"]).astype(np.float32)[None]).to(device),
+                np.ascontiguousarray(obs["state"]).astype(np.float32)[None]
+            ).to(device),
         }
         # policy processor -> policy -> postprocessor -> normalized action.
         # select_action / postprocessor return a tensor (B, action_dim) directly
@@ -118,8 +124,12 @@ def run_episode(env, policy, pre, post, device, seed, max_steps, render_frames=F
     dist = float(np.linalg.norm(cube[:2] - TARGET_XY))
     success = bool(dist < 0.03)
     steps = int(info.get("steps", t + 1))
-    return {"success": success, "steps": steps, "dist": dist,
-            "total_reward": float(reward)}, frames
+    return {
+        "success": success,
+        "steps": steps,
+        "dist": dist,
+        "total_reward": float(reward),
+    }, frames
 
 
 def main():
@@ -129,43 +139,66 @@ def main():
     ap.add_argument("--episodes-per-seed", type=int, default=10)
     ap.add_argument("--max-steps", type=int, default=50)
     ap.add_argument("--out", default="data/eval_act_metrics.json")
-    ap.add_argument("--record-success", type=int, default=0,
-                    help="record up to N successful episodes as MP4")
+    ap.add_argument(
+        "--record-success",
+        type=int,
+        default=0,
+        help="record up to N successful episodes as MP4",
+    )
     ap.add_argument("--video-dir", default="assets")
     args = ap.parse_args()
 
     out_path = args.out if os.path.isabs(args.out) else os.path.join(REPO, args.out)
-    video_dir = args.video_dir if os.path.isabs(args.video_dir) else os.path.join(REPO, args.video_dir)
+    video_dir = (
+        args.video_dir
+        if os.path.isabs(args.video_dir)
+        else os.path.join(REPO, args.video_dir)
+    )
 
     print("=" * 64)
     print("[eval_act] loading policy from", args.checkpoint)
     policy, pre, post, cfg = load_policy_from_checkpoint(args.checkpoint)
     device = next(policy.parameters()).device
-    print("[eval_act] device", device, "| seeds", args.seeds,
-          "| ep/seed", args.episodes_per_seed)
+    print(
+        "[eval_act] device",
+        device,
+        "| seeds",
+        args.seeds,
+        "| ep/seed",
+        args.episodes_per_seed,
+    )
 
     env = PushCubeEnv(image_obs=True, max_episode_steps=args.max_steps)
     results = []
     saved_videos = 0
     for seed in args.seeds:
         for ep in range(args.episodes_per_seed):
-            rec = (saved_videos < args.record_success)
+            rec = saved_videos < args.record_success
             metrics, frames = run_episode(
-                env, policy, pre, post, device,
-                seed=seed * 1000 + ep, max_steps=args.max_steps,
-                render_frames=rec)
+                env,
+                policy,
+                pre,
+                post,
+                device,
+                seed=seed * 1000 + ep,
+                max_steps=args.max_steps,
+                render_frames=rec,
+            )
             metrics["seed"] = seed
             metrics["episode"] = ep
             results.append(metrics)
             if rec and metrics["success"] and frames:
                 from lerobot.utils.io_utils import write_video
+
                 os.makedirs(video_dir, exist_ok=True)
                 vp = os.path.join(video_dir, "eval_success_%d_%d.mp4" % (seed, ep))
                 write_video(vp, np.stack(frames), fps=50)
                 print("[eval_act] wrote video", vp)
                 saved_videos += 1
-            print("[eval_act] seed=%d ep=%d success=%s steps=%d dist=%.4f" % (
-                seed, ep, metrics["success"], metrics["steps"], metrics["dist"]))
+            print(
+                "[eval_act] seed=%d ep=%d success=%s steps=%d dist=%.4f"
+                % (seed, ep, metrics["success"], metrics["steps"], metrics["dist"])
+            )
     env.close()
 
     successes = [r for r in results if r["success"]]
@@ -174,9 +207,13 @@ def main():
         "checkpoint": args.checkpoint,
         "n_rollouts": n_total,
         "success_rate": len(successes) / n_total if n_total else 0.0,
-        "avg_completion_steps": float(np.mean([r["steps"] for r in successes])) if successes else None,
+        "avg_completion_steps": (
+            float(np.mean([r["steps"] for r in successes])) if successes else None
+        ),
         "avg_distance_error": float(np.mean([r["dist"] for r in results])),
-        "avg_distance_error_success": float(np.mean([r["dist"] for r in successes])) if successes else None,
+        "avg_distance_error_success": (
+            float(np.mean([r["dist"] for r in successes])) if successes else None
+        ),
         "avg_total_reward": float(np.mean([r["total_reward"] for r in results])),
         "seeds": args.seeds,
         "episodes_per_seed": args.episodes_per_seed,
@@ -186,8 +223,10 @@ def main():
     with open(out_path, "w") as fh:
         json.dump(summary, fh, indent=2)
     print("=" * 64)
-    print("[eval_act] SUCCESS_RATE = %.3f (%d/%d)" % (
-        summary["success_rate"], len(successes), n_total))
+    print(
+        "[eval_act] SUCCESS_RATE = %.3f (%d/%d)"
+        % (summary["success_rate"], len(successes), n_total)
+    )
     print("[eval_act] avg_completion_steps =", summary["avg_completion_steps"])
     print("[eval_act] avg_distance_error = %.4f m" % summary["avg_distance_error"])
     print("[eval_act] metrics ->", out_path)

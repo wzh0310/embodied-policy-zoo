@@ -11,6 +11,7 @@
 
 输出统一的 EvalMetrics JSON，可直接横向对比。
 """
+
 import argparse
 import json
 import os
@@ -22,6 +23,7 @@ if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
 from envs.paths import setup_sys_path, renderer_env  # noqa: E402
+
 for _k, _v in renderer_env().items():
     os.environ.setdefault(_k, _v)
 setup_sys_path()
@@ -32,15 +34,21 @@ from common.eval_utils import make_eval_env  # noqa: E402
 
 def main():
     ap = argparse.ArgumentParser(description="统一策略评估（所有算法同一接口）")
-    ap.add_argument("--algo", required=True, help="算法名: %s" % ", ".join(list_policies()))
+    ap.add_argument(
+        "--algo", required=True, help="算法名: %s" % ", ".join(list_policies())
+    )
     ap.add_argument("--ckpt", required=True, help="权重路径")
     ap.add_argument("--episodes", type=int, default=20)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--max-steps", type=int, default=50)
     ap.add_argument("--randomize-start", action="store_true")
     ap.add_argument("--start-xy-range", type=float, default=0.03)
-    ap.add_argument("--target-return", type=float, default=None,
-                    help="DT 专用：目标回报（省略则用权重内标定值）")
+    ap.add_argument(
+        "--target-return",
+        type=float,
+        default=None,
+        help="DT 专用：目标回报（省略则用权重内标定值）",
+    )
     ap.add_argument("--device", default=None)
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
@@ -61,10 +69,10 @@ def main():
         kwargs["target_return"] = args.target_return
     policy = make_policy(args.algo, args.ckpt, **kwargs)
 
-    env = make_eval_env(policy.obs_type, args.randomize_start,
-                        args.start_xy_range)
-    metrics = policy.eval(env, n_episodes=args.episodes, seed=args.seed,
-                          max_steps=args.max_steps)
+    env = make_eval_env(policy.obs_type, args.randomize_start, args.start_xy_range)
+    metrics = policy.eval(
+        env, n_episodes=args.episodes, seed=args.seed, max_steps=args.max_steps
+    )
     env.close()
 
     print("=" * 60)
@@ -73,8 +81,10 @@ def main():
     if args.out:
         out = Path(args.out)
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(json.dumps(metrics.to_dict(), indent=2,
-                                  ensure_ascii=False), encoding="utf-8")
+        out.write_text(
+            json.dumps(metrics.to_dict(), indent=2, ensure_ascii=False),
+            encoding="utf-8",
+        )
         print("结果已写入: %s" % out)
 
 

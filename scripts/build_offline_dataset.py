@@ -38,13 +38,20 @@
 用法（mujoco 环境）:
     python scripts/build_offline_dataset.py
 """
+
 import json
+import sys
 from pathlib import Path
 
-import numpy as np
 import h5py
+import numpy as np
 
 REPO = Path(__file__).resolve().parents[1]
+if str(REPO) not in sys.path:
+    sys.path.insert(0, str(REPO))
+
+from utils.actions import normalize_action  # noqa: E402
+
 DATA = REPO / "data"
 STUDIO_DATA = REPO.parent / "mujoco-studio-lab" / "data"
 
@@ -59,8 +66,7 @@ TARGET_XY = np.array([0.82, -0.12], dtype=np.float32)
 
 def norm_action(a):
     """物理动作 -> [-1,1]。"""
-    return 2.0 * (np.clip(a, ACTION_LOW, ACTION_HIGH) - ACTION_LOW) / (
-        ACTION_HIGH - ACTION_LOW) - 1.0
+    return normalize_action(a, ACTION_LOW, ACTION_HIGH, clip=True)
 
 
 def expert_rewards_from_states(states, lengths):
@@ -95,6 +101,7 @@ def _episode_bounds(lengths):
 def downsample_images(images, size=(84, 84)):
     """专家原始 224×224 RGB 降采样到统一 84×84（cv2 INTER_AREA）。"""
     import cv2
+
     out = np.empty((len(images), size[0], size[1], 3), dtype=np.uint8)
     for i, im in enumerate(images):
         out[i] = cv2.resize(im, size, interpolation=cv2.INTER_AREA)
@@ -110,8 +117,11 @@ def load_expert():
         dones[start + length - 1] = True
     return {
         "images": downsample_images(d["images"]),
-        "actions": d["actions"], "states": d["states"],
-        "rewards": rewards, "dones": dones, "episode_lengths": lengths,
+        "actions": d["actions"],
+        "states": d["states"],
+        "rewards": rewards,
+        "dones": dones,
+        "episode_lengths": lengths,
         "source": "raw_demos_v3b.npz (224->84 downsampled)",
         "reward_kind": "recomputed_from_state (approx)",
     }
@@ -120,30 +130,43 @@ def load_expert():
 def load_generated(kind):
     d = np.load(DATA / "raw" / ("%s_ppo_rollouts.npz" % kind), allow_pickle=True)
     return {
-        "images": d["images"], "actions": d["actions"], "states": d["states"],
-        "rewards": d["rewards"], "dones": d["dones"],
+        "images": d["images"],
+        "actions": d["actions"],
+        "states": d["states"],
+        "rewards": d["rewards"],
+        "dones": d["dones"],
         "episode_lengths": d["episode_lengths"],
-        "source": "%s_ppo_rollouts.npz" % kind, "reward_kind": "environment_native",
+        "source": "%s_ppo_rollouts.npz" % kind,
+        "reward_kind": "environment_native",
     }
 
 
 def main():
-    sources = [("expert", load_expert()),
-               ("medium", load_generated("medium")),
-               ("random", load_generated("random"))]
+    sources = [
+        ("expert", load_expert()),
+        ("medium", load_generated("medium")),
+        ("random", load_generated("random")),
+    ]
 
     out = DATA / "offline_pushcube.hdf5"
-    meta = {"dataset": "offline_pushcube_mixed_quality",
-            "observation": {"images": "uint8 84x84x3 top_cam proxy, normalize /255 on load; expert downsampled from 224x224",
-                            "states": "float32 13-d"},
-            "action": {"raw": "4-d [dx,dy,dz,gripper]",
-                       "normalized": "[-1,1] via 2*(a-low)/(high-low)-1",
-                       "low": ACTION_LOW.tolist(), "high": ACTION_HIGH.tolist()},
-            "reward_policy": {
-                "expert": "approx recomputed from cube-to-target distance potential",
-                "medium/random": "environment native dense+sparse reward",
-            },
-            "groups": {}}
+    meta = {
+        "dataset": "offline_pushcube_mixed_quality",
+        "observation": {
+            "images": "uint8 84x84x3 top_cam proxy, normalize /255 on load; expert downsampled from 224x224",
+            "states": "float32 13-d",
+        },
+        "action": {
+            "raw": "4-d [dx,dy,dz,gripper]",
+            "normalized": "[-1,1] via 2*(a-low)/(high-low)-1",
+            "low": ACTION_LOW.tolist(),
+            "high": ACTION_HIGH.tolist(),
+        },
+        "reward_policy": {
+            "expert": "approx recomputed from cube-to-target distance potential",
+            "medium/random": "environment native dense+sparse reward",
+        },
+        "groups": {},
+    }
 
     with h5py.File(out, "w") as f:
         for quality, d in sources:
@@ -169,7 +192,9 @@ def main():
                 "total_reward": round(float(np.sum(d["rewards"])), 4),
             }
     meta_path = DATA / "offline_dataset_meta.json"
-    meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+    meta_path.write_text(
+        json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     print("DATASET ->", out, out.stat().st_size, "bytes")
     print(json.dumps(meta["groups"], ensure_ascii=False, indent=2))
     print("BUILD_DATASET_DONE")

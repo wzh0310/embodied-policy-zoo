@@ -6,6 +6,7 @@
 
     python utils/evaluate.py --model outputs/ppo_state/final_model.zip --episodes 50
 """
+
 import argparse
 import json
 import sys
@@ -64,32 +65,49 @@ def main():
     ap.add_argument("--model", required=True, help="已保存的 SB3 模型 .zip 路径")
     ap.add_argument("--episodes", type=int, default=50)
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--stochastic", action="store_true", help="用随机动作评估（默认确定性）")
+    ap.add_argument(
+        "--stochastic", action="store_true", help="用随机动作评估（默认确定性）"
+    )
     ap.add_argument("--out", default=None, help="量化结果 JSON 输出路径")
     args = ap.parse_args()
 
     from stable_baselines3 import PPO
+
     model = PPO.load(args.model)
     env = make_eval_env("state")
-    metrics = rollout_metrics(model, env, args.episodes, args.seed,
-                              deterministic=not args.stochastic)
+    metrics = rollout_metrics(
+        model, env, args.episodes, args.seed, deterministic=not args.stochastic
+    )
     env.close()
 
     print("=" * 60)
-    print("评估: %s | %d 回合 (%s)" % (
-        Path(args.model).name, args.episodes,
-        "随机" if args.stochastic else "确定性"))
-    print("  成功率        : %.0f%% (%d/%d)" % (
-        metrics["success_rate"] * 100, metrics["success_count"], args.episodes))
-    print("  平均回合步数  : %.2f +/- %.2f" % (
-        metrics["mean_episode_steps"], metrics["std_episode_steps"]))
-    print("  平均回合奖励  : %.4f +/- %.4f" % (
-        metrics["mean_episode_reward"], metrics["std_episode_reward"]))
+    print(
+        "评估: %s | %d 回合 (%s)"
+        % (
+            Path(args.model).name,
+            args.episodes,
+            "随机" if args.stochastic else "确定性",
+        )
+    )
+    print(
+        "  成功率        : %.0f%% (%d/%d)"
+        % (metrics["success_rate"] * 100, metrics["success_count"], args.episodes)
+    )
+    print(
+        "  平均回合步数  : %.2f +/- %.2f"
+        % (metrics["mean_episode_steps"], metrics["std_episode_steps"])
+    )
+    print(
+        "  平均回合奖励  : %.4f +/- %.4f"
+        % (metrics["mean_episode_reward"], metrics["std_episode_reward"])
+    )
 
     if args.out:
         out = Path(args.out)
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")
+        out.write_text(
+            json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
         print("  结果已写入: %s" % out)
 
 

@@ -15,6 +15,7 @@ mujoco:  python scripts/eval_generalization.py --algo state_ppo --scenes ... --c
 mujoco:  python scripts/eval_generalization.py --algo vision_ppo --scenes ... --checkpoint ... --out ...
 lerobot: python scripts/eval_generalization.py --algo act --scenes ... --checkpoint ... --out ...
 """
+
 import argparse
 import json
 import os
@@ -26,6 +27,7 @@ import numpy as np
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 from envs.paths import setup_sys_path  # noqa: E402
+
 setup_sys_path()
 import pushcube_envs  # noqa: E402,F401  register PushCube-v0 in Gymnasium
 
@@ -62,10 +64,18 @@ def _summarize(records):
         "n_scenes": n,
         "success_count": len(succ),
         "success_rate": round(len(succ) / n, 4) if n else 0.0,
-        "mean_steps": round(float(np.mean([r["steps"] for r in records])), 2) if n else None,
-        "mean_success_steps": round(float(np.mean([r["steps"] for r in succ])), 2) if succ else None,
-        "mean_final_dist": round(float(np.mean([r["final_dist"] for r in records])), 4) if n else None,
-        "mean_reward": round(float(np.mean([r["reward"] for r in records])), 4) if n else None,
+        "mean_steps": (
+            round(float(np.mean([r["steps"] for r in records])), 2) if n else None
+        ),
+        "mean_success_steps": (
+            round(float(np.mean([r["steps"] for r in succ])), 2) if succ else None
+        ),
+        "mean_final_dist": (
+            round(float(np.mean([r["final_dist"] for r in records])), 4) if n else None
+        ),
+        "mean_reward": (
+            round(float(np.mean([r["reward"] for r in records])), 4) if n else None
+        ),
         "fell_off_count": int(np.sum([r["fell_off"] for r in records])),
     }
 
@@ -83,13 +93,13 @@ def run_act(scenes, ckpt, max_steps):
         pretrained = ckpt
     cfg = ACTConfig.from_pretrained(pretrained)
     cfg.device = "cuda" if torch.cuda.is_available() else "cpu"
-    policy = make_policy(cfg=cfg, env_cfg=make_env_config("push_cube"),
-                         pretrained_path=pretrained)
+    policy = make_policy(
+        cfg=cfg, env_cfg=make_env_config("push_cube"), pretrained_path=pretrained
+    )
     policy.eval()
     pre, post = make_pre_post_processors(policy_cfg=cfg, pretrained_path=pretrained)
     device = next(policy.parameters()).device
-    env = PushCubeEnv(obs_mode="both", max_episode_steps=max_steps,
-                      scene_override=True)
+    env = PushCubeEnv(obs_mode="both", max_episode_steps=max_steps, scene_override=True)
     records = []
     for scene in scenes:
         obs, info = env.reset(options={"scene": scene})
@@ -99,9 +109,11 @@ def run_act(scenes, ckpt, max_steps):
             img = np.transpose(obs["image"], (2, 0, 1)).astype(np.float32) / 255.0
             canon = {
                 "observation.images.main": torch.from_numpy(
-                    np.ascontiguousarray(img)[None]).to(device),
+                    np.ascontiguousarray(img)[None]
+                ).to(device),
                 "observation.state": torch.from_numpy(
-                    np.ascontiguousarray(obs["state"]).astype(np.float32)[None]).to(device),
+                    np.ascontiguousarray(obs["state"]).astype(np.float32)[None]
+                ).to(device),
             }
             with torch.inference_mode():
                 processed = pre(canon)
@@ -111,19 +123,30 @@ def run_act(scenes, ckpt, max_steps):
                 action = action["action"]
             if isinstance(action, torch.Tensor):
                 action = action.detach().cpu().numpy()
-            raw = np.clip(np.asarray(action).reshape(-1)[:4],
-                          env.action_space.low, env.action_space.high)
+            raw = np.clip(
+                np.asarray(action).reshape(-1)[:4],
+                env.action_space.low,
+                env.action_space.high,
+            )
             obs, reward, term, trunc, info = env.step(raw)
             ep_reward += float(reward)
             if term or trunc:
                 break
         cube = env.data.xpos[env._cube_body]
         dist = float(np.linalg.norm(cube[:2] - env.target_xy))
-        rec = _record(scene, dist < SUCCESS_RADIUS, info.get("steps", t + 1),
-                      dist, ep_reward, info.get("fell_off", False))
+        rec = _record(
+            scene,
+            dist < SUCCESS_RADIUS,
+            info.get("steps", t + 1),
+            dist,
+            ep_reward,
+            info.get("fell_off", False),
+        )
         records.append(rec)
-        print("[ACT] scene %02d success=%s steps=%d dist=%.4f" %
-              (rec["scene_id"], rec["success"], rec["steps"], dist))
+        print(
+            "[ACT] scene %02d success=%s steps=%d dist=%.4f"
+            % (rec["scene_id"], rec["success"], rec["steps"], dist)
+        )
     env.close()
     return records
 
@@ -133,8 +156,9 @@ def run_state_ppo(scenes, ckpt, max_steps):
     from stable_baselines3 import PPO
 
     model = PPO.load(ckpt, device="cpu")
-    env = gym.make(GYM_ID, obs_mode="state", scene_override=True,
-                   disable_env_checker=True)
+    env = gym.make(
+        GYM_ID, obs_mode="state", scene_override=True, disable_env_checker=True
+    )
     records = []
     for scene in scenes:
         obs, info = env.reset(options={"scene": scene})
@@ -149,11 +173,19 @@ def run_state_ppo(scenes, ckpt, max_steps):
         u = env.unwrapped
         cube = u.data.xpos[u._cube_body]
         dist = float(np.linalg.norm(cube[:2] - u.target_xy))
-        rec = _record(scene, dist < SUCCESS_RADIUS, info.get("steps", t + 1),
-                      dist, ep_reward, info.get("fell_off", False))
+        rec = _record(
+            scene,
+            dist < SUCCESS_RADIUS,
+            info.get("steps", t + 1),
+            dist,
+            ep_reward,
+            info.get("fell_off", False),
+        )
         records.append(rec)
-        print("[STATE_PPO] scene %02d success=%s steps=%d dist=%.4f" %
-              (rec["scene_id"], rec["success"], rec["steps"], dist))
+        print(
+            "[STATE_PPO] scene %02d success=%s steps=%d dist=%.4f"
+            % (rec["scene_id"], rec["success"], rec["steps"], dist)
+        )
     env.close()
     return records
 
@@ -166,8 +198,13 @@ def run_vision_ppo(scenes, ckpt, max_steps, device="cuda", frame_stack=4):
     import gymnasium as gym
     from stable_baselines3 import PPO
 
-    env = gym.make(GYM_ID, obs_mode="rgb", rgb_preset="train",
-                   scene_override=True, disable_env_checker=True)
+    env = gym.make(
+        GYM_ID,
+        obs_mode="rgb",
+        rgb_preset="train",
+        scene_override=True,
+        disable_env_checker=True,
+    )
     model = PPO.load(ckpt, device=device)
     records = []
     for scene in scenes:
@@ -185,33 +222,40 @@ def run_vision_ppo(scenes, ckpt, max_steps, device="cuda", frame_stack=4):
         u = env.unwrapped
         cube = u.data.xpos[u._cube_body]
         dist = float(np.linalg.norm(cube[:2] - u.target_xy))
-        rec = _record(scene, dist < SUCCESS_RADIUS, int(u._steps), dist,
-                      ep_reward, bool(u._cube_fell_off()))
+        rec = _record(
+            scene,
+            dist < SUCCESS_RADIUS,
+            int(u._steps),
+            dist,
+            ep_reward,
+            bool(u._cube_fell_off()),
+        )
         records.append(rec)
-        print("[VISION_PPO] scene %02d success=%s steps=%d dist=%.4f" %
-              (rec["scene_id"], rec["success"], rec["steps"], dist))
+        print(
+            "[VISION_PPO] scene %02d success=%s steps=%d dist=%.4f"
+            % (rec["scene_id"], rec["success"], rec["steps"], dist)
+        )
     env.close()
     return records
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--algo", required=True,
-                    choices=["act", "state_ppo", "vision_ppo"])
+    ap.add_argument("--algo", required=True, choices=["act", "state_ppo", "vision_ppo"])
     ap.add_argument("--scenes", required=True)
     ap.add_argument("--checkpoint", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--max-steps", type=int, default=50)
-    ap.add_argument("--limit", type=int, default=0,
-                    help="只跑前 N 个场景用于连通性自检，0 表示全部")
+    ap.add_argument(
+        "--limit", type=int, default=0, help="只跑前 N 个场景用于连通性自检，0 表示全部"
+    )
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--frame-stack", type=int, default=4)
     args = ap.parse_args()
 
     scenes, payload = _load_scenes(args.scenes, args.limit)
     print("=" * 68)
-    print("[%s] scenes=%d checkpoint=%s" %
-          (args.algo, len(scenes), args.checkpoint))
+    print("[%s] scenes=%d checkpoint=%s" % (args.algo, len(scenes), args.checkpoint))
     if args.algo == "act":
         records = run_act(scenes, args.checkpoint, args.max_steps)
         observation = "both: 224x224 RGB + 13-d state"
@@ -221,8 +265,9 @@ def main():
         observation = "state: 13-d"
         action_mode = "stochastic action, fixed per-scene model seed"
     else:
-        records = run_vision_ppo(scenes, args.checkpoint, args.max_steps,
-                                 args.device, args.frame_stack)
+        records = run_vision_ppo(
+            scenes, args.checkpoint, args.max_steps, args.device, args.frame_stack
+        )
         observation = "rgb: 84x84 gray, 4-frame stack"
         action_mode = "stochastic action, fixed per-scene model seed"
 
@@ -245,12 +290,17 @@ def main():
     }
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(json.dumps(out, ensure_ascii=False, indent=2),
-                        encoding="utf-8")
+    out_path.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     print("=" * 68)
-    print("[%s] success_rate = %.3f (%d/%d)" %
-          (args.algo, out["summary"]["success_rate"],
-           out["summary"]["success_count"], len(scenes)))
+    print(
+        "[%s] success_rate = %.3f (%d/%d)"
+        % (
+            args.algo,
+            out["summary"]["success_rate"],
+            out["summary"]["success_count"],
+            len(scenes),
+        )
+    )
     print("[%s] raw data -> %s" % (args.algo, out_path))
     print("EVAL_GENERALIZATION_DONE")
 

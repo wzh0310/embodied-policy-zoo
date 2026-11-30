@@ -16,6 +16,7 @@
     python scripts/ablate_iql_tau.py                        # 默认 0.5 0.7 0.8 0.9
     python scripts/ablate_iql_tau.py --taus 0.6 0.8         # 只跑指定组
 """
+
 import argparse
 import json
 import subprocess
@@ -36,24 +37,42 @@ def train_one(tau, max_steps, device):
     if (out_dir / "final_model.pt").exists():
         print("[复用] %s 已有产物，跳过训练" % out_dir)
         return out_dir
-    cmd = [sys.executable, "algos/iql/train_iql.py",
-           "--obs-type", "state",
-           "--qualities", "expert",
-           "--max-steps", str(max_steps),
-           "--batch-size", "256",
-           "--learning-rate", "1e-4",
-           "--tau", str(tau),
-           "--beta", "1.0",
-           "--encoder-lr-ratio", "0.1",
-           "--adv-normalize",
-           "--eval-every", "2000",
-           "--eval-episodes", "30",
-           "--eval-randomize-start",
-           "--save-every", "2000",
-           "--log-every", "1000",
-           "--seed", "0",
-           "--device", device,
-           "--out-dir", str(out_dir)]
+    cmd = [
+        sys.executable,
+        "algos/iql/train_iql.py",
+        "--obs-type",
+        "state",
+        "--qualities",
+        "expert",
+        "--max-steps",
+        str(max_steps),
+        "--batch-size",
+        "256",
+        "--learning-rate",
+        "1e-4",
+        "--tau",
+        str(tau),
+        "--beta",
+        "1.0",
+        "--encoder-lr-ratio",
+        "0.1",
+        "--adv-normalize",
+        "--eval-every",
+        "2000",
+        "--eval-episodes",
+        "30",
+        "--eval-randomize-start",
+        "--save-every",
+        "2000",
+        "--log-every",
+        "1000",
+        "--seed",
+        "0",
+        "--device",
+        device,
+        "--out-dir",
+        str(out_dir),
+    ]
     print("[训练] tau=%s -> %s" % (tau, out_dir))
     subprocess.run(cmd, check=True, cwd=REPO)
     return out_dir
@@ -63,21 +82,26 @@ def eval_one(tau, out_dir, episodes):
     """统一协议评估：±3cm 随机起点、seed 0。"""
     from common.registry import make_policy
     from common import eval_utils
+
     ck = out_dir / "final_model.pt"
     if not ck.exists():
         raise FileNotFoundError("缺少权重: %s" % ck)
     pol = make_policy("iql", str(ck))
-    env = eval_utils.make_eval_env("state", randomize_start=True,
-                                   start_xy_range=0.03)
+    env = eval_utils.make_eval_env("state", randomize_start=True, start_xy_range=0.03)
     try:
         m = pol.eval(env, n_episodes=episodes, seed=0, max_steps=50)
     finally:
         env.close()
-    row = {"tau": tau, "success_rate": m.success_rate,
-           "mean_reward": m.mean_episode_reward,
-           "mean_steps": m.mean_episode_steps, "episodes": episodes}
-    print("[评估] tau=%s -> 成功率 %.0f%% (n=%d)" % (
-        tau, 100 * m.success_rate, episodes))
+    row = {
+        "tau": tau,
+        "success_rate": m.success_rate,
+        "mean_reward": m.mean_episode_reward,
+        "mean_steps": m.mean_episode_steps,
+        "episodes": episodes,
+    }
+    print(
+        "[评估] tau=%s -> 成功率 %.0f%% (n=%d)" % (tau, 100 * m.success_rate, episodes)
+    )
     return row
 
 
@@ -93,8 +117,7 @@ def train_best_succ(out_dir):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--taus", nargs="+", type=float,
-                    default=[0.5, 0.7, 0.8, 0.9])
+    ap.add_argument("--taus", nargs="+", type=float, default=[0.5, 0.7, 0.8, 0.9])
     ap.add_argument("--max-steps", type=int, default=10000)
     ap.add_argument("--episodes", type=int, default=100)
     ap.add_argument("--device", default="cuda")
@@ -114,22 +137,32 @@ def main():
     RESULT.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "protocol": {
-            "data": "expert-only", "beta": 1.0, "lr": 1e-4,
-            "max_steps": args.max_steps, "seed": 0,
+            "data": "expert-only",
+            "beta": 1.0,
+            "lr": 1e-4,
+            "max_steps": args.max_steps,
+            "seed": 0,
             "eval": "+-3cm random start, seed 0, %d episodes" % args.episodes,
         },
         "rows": rows,
     }
-    RESULT.write_text(json.dumps(payload, ensure_ascii=False, indent=2),
-                      encoding="utf-8")
+    RESULT.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     print("[完成] 结果写入", RESULT)
     print("\n| tau | 成功率 | 平均奖励 | 训练期最优 |")
     print("|---|---|---|---|")
     for r in rows:
         best = r.get("train_best_success_rate")
-        print("| %.2f | %.0f%% | %+.2f | %s |" % (
-            r["tau"], 100 * r["success_rate"], r["mean_reward"],
-            "-" if best is None else "%.0f%%" % (100 * best)))
+        print(
+            "| %.2f | %.0f%% | %+.2f | %s |"
+            % (
+                r["tau"],
+                100 * r["success_rate"],
+                r["mean_reward"],
+                "-" if best is None else "%.0f%%" % (100 * best),
+            )
+        )
 
 
 if __name__ == "__main__":

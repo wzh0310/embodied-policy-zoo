@@ -9,7 +9,8 @@
 数据来自 data/offline_pushcube.hdf5（expert/medium/random 混合质量），
 与 IQL/PPO/ACT 共享同一环境与评估口径。
 """
-from .sequence_dataset import DTSequenceDataset, compute_rtg
+
 from .decision_transformer import DecisionTransformer
+from .sequence_dataset import DTSequenceDataset, compute_rtg
 
 __all__ = ["DTSequenceDataset", "compute_rtg", "DecisionTransformer"]

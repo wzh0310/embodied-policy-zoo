@@ -24,6 +24,7 @@
     v = ValueHead(256)(z)        # (B,256) -> (B,)
     mean, log_std = GaussianPolicyHead(256, action_dim=4)(z)
 """
+
 import math
 
 import torch
@@ -42,8 +43,14 @@ def _orthogonal_init(module, gain=1.0):
 class MLP(nn.Module):
     """通用多层感知机：Linear -> activation -> ... -> Linear（末层无激活）。"""
 
-    def __init__(self, input_dim, output_dim, hidden_dims=(256, 256),
-                 activation=nn.ReLU, gain=math.sqrt(2)):
+    def __init__(
+        self,
+        input_dim,
+        output_dim,
+        hidden_dims=(256, 256),
+        activation=nn.ReLU,
+        gain=math.sqrt(2),
+    ):
         super().__init__()
         layers = []
         prev = input_dim
@@ -88,7 +95,7 @@ class NatureVisionEncoder(nn.Module):
         _orthogonal_init(self.linear, gain=math.sqrt(2))
 
     def forward(self, obs):
-        if obs.dim() == 3:            # 单样本 (C,H,W) -> (1,C,H,W)
+        if obs.dim() == 3:  # 单样本 (C,H,W) -> (1,C,H,W)
             obs = obs.unsqueeze(0)
         if obs.shape[-1:] != torch.Size([84]) or obs.shape[-2] != 84:
             # 非 84×84 时动态推导一次线性层（仅需一次）
@@ -109,8 +116,10 @@ class StateEncoder(nn.Module):
         self.state_dim = state_dim
         self.features_dim = features_dim
         self.net = nn.Sequential(
-            nn.Linear(state_dim, hidden_dim), nn.ReLU(),
-            nn.Linear(hidden_dim, features_dim), nn.ReLU(),
+            nn.Linear(state_dim, hidden_dim),
+            nn.ReLU(),
+            nn.Linear(hidden_dim, features_dim),
+            nn.ReLU(),
         )
         self.apply(lambda m: _orthogonal_init(m, gain=math.sqrt(2)))
 
@@ -138,8 +147,15 @@ class GaussianPolicyHead(nn.Module):
     ``log_std_min`` 防止标准差塌陷为 0。``deterministic`` 推理直接取均值。
     """
 
-    def __init__(self, features_dim, action_dim=4, hidden_dims=(256, 256),
-                 log_std_min=-5.0, log_std_max=2.0, init_log_std=-0.5):
+    def __init__(
+        self,
+        features_dim,
+        action_dim=4,
+        hidden_dims=(256, 256),
+        log_std_min=-5.0,
+        log_std_max=2.0,
+        init_log_std=-0.5,
+    ):
         super().__init__()
         self.action_dim = action_dim
         self.log_std_min = log_std_min
@@ -162,12 +178,12 @@ class GaussianPolicyHead(nn.Module):
         return mean + std * torch.randn_like(mean)
 
 
-def make_feature_encoder(obs_type="vision", features_dim=256, in_channels=3,
-                         state_dim=13):
+def make_feature_encoder(
+    obs_type="vision", features_dim=256, in_channels=3, state_dim=13
+):
     """工厂：按观测类型构建特征提取器（视觉 CNN 或状态 MLP）。"""
     if obs_type == "vision":
-        return NatureVisionEncoder(in_channels=in_channels,
-                                   features_dim=features_dim)
+        return NatureVisionEncoder(in_channels=in_channels, features_dim=features_dim)
     if obs_type == "state":
         return StateEncoder(state_dim=state_dim, features_dim=features_dim)
     raise ValueError("obs_type 只能是 'vision' 或 'state'，收到 %r" % obs_type)

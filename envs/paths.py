@@ -11,6 +11,7 @@
 * 配置模板用 ${STUDIO_LAB_ROOT} / ${OUTPUTS_DIR} 占位符，由 resolve_config_text
   在训练入口展开，因此 YAML 中不含任何机器相关的绝对路径。
 """
+
 import os
 from pathlib import Path
 
@@ -20,9 +21,7 @@ STUDIO_LAB = Path(
     os.environ.get("STUDIO_LAB_ROOT", str(REPO.parent / "mujoco-studio-lab"))
 ).resolve()
 
-OUTPUTS = Path(
-    os.environ.get("OUTPUTS_DIR", str(REPO.parent / "outputs"))
-).resolve()
+OUTPUTS = Path(os.environ.get("OUTPUTS_DIR", str(REPO.parent / "outputs"))).resolve()
 
 PLACEHOLDERS = {
     "${STUDIO_LAB_ROOT}": str(STUDIO_LAB),
@@ -49,9 +48,14 @@ def require_studio_lab() -> Path:
 def setup_sys_path():
     """把本仓库、脚本目录、兄弟仓库环境层加入 sys.path，完成环境注册。"""
     import sys
+
     require_studio_lab()
-    for p in (str(REPO), str(REPO / "scripts"), str(STUDIO_LAB),
-              str(STUDIO_LAB / "envs")):
+    for p in (
+        str(REPO),
+        str(REPO / "scripts"),
+        str(STUDIO_LAB),
+        str(STUDIO_LAB / "envs"),
+    ):
         if p not in sys.path:
             sys.path.insert(0, p)
 

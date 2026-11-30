@@ -14,6 +14,7 @@
 用法 (容器内 mujoco 环境, 无需显示窗口):
     python scripts/verify_sb3_env.py
 """
+
 import json
 import os
 import sys
@@ -57,6 +58,7 @@ def section(title):
 
 
 import pushcube_envs  # noqa: E402,F401  触发 gym 注册
+
 assert "PushCube-v0" in gym.registry, "PushCube-v0 未注册到 gym.registry"
 
 # ---------------------------------------------------------------- 1. 向量化适配
@@ -69,6 +71,7 @@ def make_env(rank, seed, obs_mode="state"):
         e = gym.make("PushCube-v0", obs_mode=obs_mode, disable_env_checker=True)
         e.reset(seed=seed + rank)
         return e
+
     return _f
 
 
@@ -119,25 +122,37 @@ def measure_throughput(vec, single_obs_mode, n_steps):
     single.close()
     vec_fps = N_ENVS * n_steps / t_vec
     single_fps = n_steps / t_single
-    return {
-        "steps_per_batch": n_steps,
-        "vec_transitions_per_sec": round(vec_fps, 1),
-        "single_transitions_per_sec": round(single_fps, 1),
-        "speedup_x": round(vec_fps / single_fps, 2),
-    }, vec_fps, single_fps
+    return (
+        {
+            "steps_per_batch": n_steps,
+            "vec_transitions_per_sec": round(vec_fps, 1),
+            "single_transitions_per_sec": round(single_fps, 1),
+            "speedup_x": round(vec_fps / single_fps, 2),
+        },
+        vec_fps,
+        single_fps,
+    )
 
 
 tp_state, vf_s, sf_s = measure_throughput(venv, "state", 400)
 checks["throughput_state_only"] = tp_state
-print("  [state ] 并行 %.1f vs 单环境 %.1f trans/s => %.2fx" % (vf_s, sf_s, tp_state["speedup_x"]))
+print(
+    "  [state ] 并行 %.1f vs 单环境 %.1f trans/s => %.2fx"
+    % (vf_s, sf_s, tp_state["speedup_x"])
+)
 venv.close()
 
 # 含 RGB 渲染的 both 模式: 渲染是主要开销, 多进程收益明显
-venv_img = SubprocVecEnv([make_env(i, SEED, "both") for i in range(N_ENVS)], start_method="fork")
+venv_img = SubprocVecEnv(
+    [make_env(i, SEED, "both") for i in range(N_ENVS)], start_method="fork"
+)
 venv_img.reset()
 tp_both, vf_b, sf_b = measure_throughput(venv_img, "both", 60)
 checks["throughput_with_render"] = tp_both
-print("  [both  ] 并行 %.1f vs 单环境 %.1f trans/s => %.2fx" % (vf_b, sf_b, tp_both["speedup_x"]))
+print(
+    "  [both  ] 并行 %.1f vs 单环境 %.1f trans/s => %.2fx"
+    % (vf_b, sf_b, tp_both["speedup_x"])
+)
 venv_img.close()
 report["vector_env_checks"] = checks
 
@@ -159,15 +174,19 @@ for ep in range(N_EPISODES):
         success = bool(info.get("success", False))
         if terminated or truncated:
             done_flag = True
-    episodes.append({
-        "episode": ep + 1,
-        "reward": round(ep_reward, 4),
-        "steps": steps,
-        "success": success,
-        "truncated": bool(truncated),
-    })
-    print("  ep %2d: reward=%9.3f  steps=%3d  success=%s" %
-          (ep + 1, ep_reward, steps, success))
+    episodes.append(
+        {
+            "episode": ep + 1,
+            "reward": round(ep_reward, 4),
+            "steps": steps,
+            "success": success,
+            "truncated": bool(truncated),
+        }
+    )
+    print(
+        "  ep %2d: reward=%9.3f  steps=%3d  success=%s"
+        % (ep + 1, ep_reward, steps, success)
+    )
 base.close()
 
 rewards = [e["reward"] for e in episodes]
@@ -185,7 +204,10 @@ report["summary"] = summary
 
 section("基线汇总")
 print("  平均奖励 : %.4f +/- %.4f" % (summary["mean_reward"], summary["std_reward"]))
-print("  成功率   : %.0f%% (%d/%d)" % (summary["success_rate"] * 100, n_success, N_EPISODES))
+print(
+    "  成功率   : %.0f%% (%d/%d)"
+    % (summary["success_rate"] * 100, n_success, N_EPISODES)
+)
 print("  平均步数 : %.2f" % summary["mean_steps"])
 
 # ---------------------------------------------------------------- 3. 渲染/版本 (最后)
@@ -210,7 +232,10 @@ rendered = render_env.render()
 assert img.shape == (224, 224, 3) and img.dtype == np.uint8
 assert rendered is not None and rendered.shape == (224, 224, 3)
 render_env.close()
-print("  离屏 RGB: obs.image=%s %s, render()=%s  [OK]" % (img.shape, img.dtype, rendered.shape))
+print(
+    "  离屏 RGB: obs.image=%s %s, render()=%s  [OK]"
+    % (img.shape, img.dtype, rendered.shape)
+)
 report["offscreen_render"] = {
     "image_shape": list(img.shape),
     "dtype": str(img.dtype),

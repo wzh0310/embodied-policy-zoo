@@ -10,6 +10,7 @@ ACT/BC 依赖独立的 ``lerobot`` conda 环境，mujoco 环境无法直接 impo
 ACT 是动作分块策略：一次 forward 输出 chunk 个动作，适配器内部缓存并按步弹出，
 ``reset()`` 清空分块，保证回合边界不串扰。
 """
+
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -20,11 +21,14 @@ from common import eval_utils
 
 
 class ACTPolicy(BasePolicy):
+    """ACT（Action Chunking Transformer）策略的 BasePolicy 适配层。"""
+
     algorithm = "ACT"
     obs_type = "vision"
 
-    def __init__(self, policy: Any, pre: Any, post: Any, cfg: Any,
-                 device: Optional[str] = None):
+    def __init__(
+        self, policy: Any, pre: Any, post: Any, cfg: Any, device: Optional[str] = None
+    ):
         self.policy = policy
         self.pre = pre
         self.post = post
@@ -44,6 +48,7 @@ class ACTPolicy(BasePolicy):
           属于评估口径 bug，本版已修复（观测契约统一为 dict(image+state)）。
         """
         import torch
+
         if isinstance(obs, dict):
             img, state = obs["image"], obs["state"]
         else:  # 兼容裸图像输入（state 缺失时退回零向量，但不推荐）
@@ -51,11 +56,14 @@ class ACTPolicy(BasePolicy):
         img_chw = np.transpose(img, (2, 0, 1)).astype(np.float32)
         dev = torch.device(self.device)
         return {
-            "observation.images.main": torch.from_numpy(
-                np.ascontiguousarray(img_chw)).unsqueeze(0).to(dev),
+            "observation.images.main": torch.from_numpy(np.ascontiguousarray(img_chw))
+            .unsqueeze(0)
+            .to(dev),
             "observation.state": torch.from_numpy(
                 np.ascontiguousarray(np.asarray(state, dtype=np.float32))
-            ).unsqueeze(0).to(dev),
+            )
+            .unsqueeze(0)
+            .to(dev),
         }
 
     def reset(self) -> None:
@@ -68,6 +76,7 @@ class ACTPolicy(BasePolicy):
 
     def predict(self, state: Any, deterministic: bool = True) -> np.ndarray:
         import torch
+
         batch = self.pre(self._canonical(state))
         # select_action 是 LeRobot 推理接口（内部缓存 chunk 并按步弹出），
         # 而 policy.forward 是训练前向（需要 batch 里的 action 标签算 loss）
@@ -76,16 +85,30 @@ class ACTPolicy(BasePolicy):
         action = self.post(out)
         return np.asarray(action, dtype=np.float32).reshape(-1)
 
-    def eval(self, env: Any, n_episodes: int = 10, seed: int = 0,
-             max_steps: int = 50, **kwargs) -> EvalMetrics:
-        m = eval_utils.evaluate(env, self.predict, self.obs_type, n_episodes,
-                                seed, max_steps, on_reset=self.reset)
+    def eval(
+        self,
+        env: Any,
+        n_episodes: int = 10,
+        seed: int = 0,
+        max_steps: int = 50,
+        **kwargs
+    ) -> EvalMetrics:
+        m = eval_utils.evaluate(
+            env,
+            self.predict,
+            self.obs_type,
+            n_episodes,
+            seed,
+            max_steps,
+            on_reset=self.reset,
+        )
         return EvalMetrics(algorithm=self.algorithm, **m)
 
     def save(self, path: str) -> None:
         # LeRobot 用目录式 checkpoint（pretrained_model/），此处保存其路径引用
-        Path(path).write_text(str(getattr(self.cfg, "_checkpoint_dir", "")),
-                              encoding="utf-8")
+        Path(path).write_text(
+            str(getattr(self.cfg, "_checkpoint_dir", "")), encoding="utf-8"
+        )
 
     @classmethod
     def load(cls, path: str, device: Optional[str] = None, **kwargs) -> "ACTPolicy":
@@ -100,23 +123,31 @@ class ACTPolicy(BasePolicy):
         """
         import os
         import sys
-        default_studio = os.path.abspath(os.path.join(
-            os.path.dirname(__file__), "..", "..", "..", "mujoco-studio-lab"))
+
+        default_studio = os.path.abspath(
+            os.path.join(
+                os.path.dirname(__file__), "..", "..", "..", "mujoco-studio-lab"
+            )
+        )
         studio_envs = os.path.join(
-            os.environ.get("STUDIO_LAB_ROOT", default_studio), "envs")
+            os.environ.get("STUDIO_LAB_ROOT", default_studio), "envs"
+        )
         if studio_envs not in sys.path:
             sys.path.insert(0, studio_envs)
         import lerobot_push_cube_env  # noqa: F401  注册 push_cube 环境
         from lerobot.envs import make_env_config
         from lerobot.policies.act.configuration_act import ACTConfig
         from lerobot.policies.factory import (
-            make_policy, make_pre_post_processors,
+            make_policy,
+            make_pre_post_processors,
         )
+
         pretrained = os.path.join(path, "pretrained_model")
         if not os.path.isdir(pretrained):
             pretrained = path
         cfg = ACTConfig.from_pretrained(pretrained)
         import torch
+
         # 设备优先级：显式参数 > checkpoint 自带配置。preprocessor 的归一化
         # 统计量与 checkpoint 训练设备一致，强制换设备会 cuda/cpu 混用报错
         # （如 cpu 训练的 BC 权重在 cuda 上 select_action 崩）。
@@ -124,8 +155,7 @@ class ACTPolicy(BasePolicy):
         env_cfg = make_env_config("push_cube")
         policy = make_policy(cfg=cfg, env_cfg=env_cfg, pretrained_path=pretrained)
         policy.eval()
-        pre, post = make_pre_post_processors(policy_cfg=cfg,
-                                            pretrained_path=pretrained)
+        pre, post = make_pre_post_processors(policy_cfg=cfg, pretrained_path=pretrained)
         cfg._checkpoint_dir = str(path)
         return cls(policy, pre, post, cfg, device=cfg.device)
 
@@ -144,6 +174,7 @@ class ACTPolicy(BasePolicy):
         """
         import subprocess
         import sys
+
         merged = {}
         if isinstance(config, str):
             merged["config"] = config

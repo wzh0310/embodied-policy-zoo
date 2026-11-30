@@ -11,11 +11,13 @@
   assets/figures/TRAINING_CURVES_REWARD.png
   assets/figures/TRAINING_CURVES_SUCCESS.png
 """
+
 import csv
 import json
 from pathlib import Path
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
@@ -38,7 +40,9 @@ def load_csv(path):
 def moving_avg(vals, w):
     if len(vals) < w:
         return vals
-    return [sum(vals[max(0, i - w + 1):i + 1]) / min(i + 1, w) for i in range(len(vals))]
+    return [
+        sum(vals[max(0, i - w + 1) : i + 1]) / min(i + 1, w) for i in range(len(vals))
+    ]
 
 
 def main():
@@ -77,10 +81,30 @@ def main():
     fig, axes = plt.subplots(2, 1, figsize=(11, 10), sharex=False)
 
     ax = axes[0]
-    ax.plot(vis_steps, vis_succ, color="#d62728", lw=0.8, alpha=0.35, label="Vision PPO rollout (raw)")
-    ax.plot(vis_steps, vis_succ_ma, color="#d62728", lw=2.2, label="Vision PPO rollout (MA50)")
-    ax.plot(ck_steps, ck_succ, "o-", color="#8c564b", lw=1.8, ms=5,
-            label="Vision PPO checkpoint eval (100 ep)")
+    ax.plot(
+        vis_steps,
+        vis_succ,
+        color="#d62728",
+        lw=0.8,
+        alpha=0.35,
+        label="Vision PPO rollout (raw)",
+    )
+    ax.plot(
+        vis_steps,
+        vis_succ_ma,
+        color="#d62728",
+        lw=2.2,
+        label="Vision PPO rollout (MA50)",
+    )
+    ax.plot(
+        ck_steps,
+        ck_succ,
+        "o-",
+        color="#8c564b",
+        lw=1.8,
+        ms=5,
+        label="Vision PPO checkpoint eval (100 ep)",
+    )
     ax.axhline(70, ls="--", color="gray", lw=1.2, label="70% target (not reached)")
     ax.set_xlabel("Environment steps")
     ax.set_ylabel("Success rate (%)")
@@ -90,8 +114,15 @@ def main():
     ax.legend(loc="upper left", fontsize=9)
 
     ax = axes[1]
-    ax.plot(ck_steps, ck_rew, "o-", color="#1f77b4", lw=2, ms=5,
-            label="Vision PPO mean episode reward (checkpoint eval, 100 ep)")
+    ax.plot(
+        ck_steps,
+        ck_rew,
+        "o-",
+        color="#1f77b4",
+        lw=2,
+        ms=5,
+        label="Vision PPO mean episode reward (checkpoint eval, 100 ep)",
+    )
     ax.axhline(0, ls=":", color="gray", lw=1)
     ax.set_xlabel("Environment steps")
     ax.set_ylabel("Mean episode reward")
@@ -119,7 +150,14 @@ def main():
     ax.legend(fontsize=9)
 
     ax = axes[1]
-    ax.plot(bs_steps, bs_succ, color="#ff7f0e", lw=1.5, alpha=0.8, label="State PPO baseline")
+    ax.plot(
+        bs_steps,
+        bs_succ,
+        color="#ff7f0e",
+        lw=1.5,
+        alpha=0.8,
+        label="State PPO baseline",
+    )
     ax.plot(st_steps, st_succ_ma, color="#d62728", lw=2, label="State PPO tuned (MA5)")
     ax.axhline(70, ls="--", color="gray", lw=1)
     ax.set_xlabel("Environment steps")
@@ -131,7 +169,9 @@ def main():
 
     ax = axes[2]
     ax.plot(vis_steps, vis_succ_ma, color="#d62728", lw=2, label="Vision PPO (MA50)")
-    ax.plot(ck_steps, ck_succ, "o-", color="#8c564b", lw=1.6, ms=4, label="Checkpoint eval")
+    ax.plot(
+        ck_steps, ck_succ, "o-", color="#8c564b", lw=1.6, ms=4, label="Checkpoint eval"
+    )
     ax.axhline(70, ls="--", color="gray", lw=1)
     ax.set_xlabel("Environment steps")
     ax.set_ylabel("Success rate (%)")
