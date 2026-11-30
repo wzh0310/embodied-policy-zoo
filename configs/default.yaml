@@ -1,0 +1,50 @@
+# embodied-policy-zoo 默认运行配置
+# -----------------------------------------------------------------------------
+# 用法：python train.py / eval.py / demo.py
+#   --config 指向其它 YAML；--set 点分路径覆盖；--dry-run 只打印底层命令。
+# 这里只描述「一键入口」的默认行为；各算法的完整超参数仍放在 configs/act_push_cube/
+# 与 configs/policies/ 下的专用 YAML，避免重复维护。
+# -----------------------------------------------------------------------------
+
+paths:
+  REPO_ROOT: ${REPO_ROOT}
+  WORKSPACE_ROOT: ${WORKSPACE_ROOT}
+  STUDIO_LAB_ROOT: ${STUDIO_LAB_ROOT}
+  OUTPUTS_DIR: ${OUTPUTS_DIR}
+
+train:
+  script: scripts/train.py
+  args:
+    # 训练配置。可选：
+    #   configs/act_push_cube/act_full_train.yaml  全量训练（4000 步，基线）
+    #   configs/act_push_cube/bc_baseline.yaml      BC 基线
+    #   configs/act_push_cube/tuning_train.yaml     扩展数据 + batch32 + 余弦
+    # 可调范围：steps 通常 1000~12000；batch_size 8~64；device cuda|cpu
+    config: configs/act_push_cube/act_full_train.yaml
+    device: cuda
+    # num_workers: 0     # 冒烟/调试时设 0，正式训练用配置文件默认值
+
+eval:
+  script: scripts/eval.py
+  args:
+    # 必填：待评估 checkpoint，按实际训练输出修改
+    checkpoint: ${OUTPUTS_DIR}/act_push_cube_full/checkpoints/004000
+    # 固定种子列表（评估可复现性的基础），建议保持 3 个
+    seeds: [100, 200, 300]
+    # 每种子回合数，>=10 才有统计意义
+    episodes-per-seed: 10
+    # 单回合最大步数，环境上限 50
+    max-steps: 50
+    out: results/metrics/default_metrics.json
+    # 录制成功回合数，0 表示不录制
+    record-success: 0
+
+demo:
+  script: scripts/record_demo_clips.py
+  args:
+    checkpoint: ${OUTPUTS_DIR}/act_push_cube_full/checkpoints/004000
+    # 片段数量，1~10；越多录制耗时越长
+    num-clips: 4
+    # 单片段最大步数，1~50
+    max-steps: 50
+    out-dir: results/videos/.clips

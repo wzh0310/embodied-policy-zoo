@@ -100,9 +100,10 @@ class ACTPolicy(BasePolicy):
         """
         import os
         import sys
+        default_studio = os.path.abspath(os.path.join(
+            os.path.dirname(__file__), "..", "..", "..", "mujoco-studio-lab"))
         studio_envs = os.path.join(
-            os.environ.get("STUDIO_LAB_ROOT",
-                           "/data/wzh/robot/mujoco-studio-lab"), "envs")
+            os.environ.get("STUDIO_LAB_ROOT", default_studio), "envs")
         if studio_envs not in sys.path:
             sys.path.insert(0, studio_envs)
         import lerobot_push_cube_env  # noqa: F401  注册 push_cube 环境

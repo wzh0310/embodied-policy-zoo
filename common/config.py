@@ -20,7 +20,7 @@ _PLACEHOLDERS = {
     "STUDIO_LAB_ROOT": lambda: os.environ.get(
         "STUDIO_LAB_ROOT", str(REPO.parent / "mujoco-studio-lab")),
     "OUTPUTS_DIR": lambda: os.environ.get(
-        "OUTPUTS_DIR", "/data/wzh/robot/outputs"),
+        "OUTPUTS_DIR", str(REPO.parent / "outputs")),
     "REPO_ROOT": lambda: str(REPO),
 }
 

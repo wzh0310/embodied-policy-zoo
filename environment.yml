@@ -1,0 +1,30 @@
+# embodied-policy-zoo 对应的 conda 环境（与容器实测一致）
+# 创建：conda env create -f environment.yml
+# 激活：conda activate lerobot
+name: lerobot
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.12.16
+  - pip
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cu124
+      - torch==2.6.0+cu124
+      - torchvision==0.21.0+cu124
+      - lerobot==0.7.0
+      - accelerate==1.16.0
+      - datasets==5.2.0
+      - draccus==0.11.6
+      - einops==0.8.2
+      - huggingface-hub==2.4.0
+      - safetensors==0.8.0
+      - numpy==2.2.6
+      - pyyaml==6.0.3
+      - pillow==13.0.0
+      - tqdm==4.70.1
+      - sympy==1.13.1
+      - mujoco==4.0.1
+      - gymnasium==1.4.0
+      - av==15.1.0
+      - opencv-python-headless==4.13.0.92

@@ -44,3 +44,23 @@
 实验结果见 [`../results/README.md`](../results/README.md)，完整分析见
 [`../docs/ACT调优与失败分析.md`](../docs/ACT调优与失败分析.md) 与
 [`../docs/ACT动作分块消融报告.md`](../docs/ACT动作分块消融报告.md)。
+
+
+## 一键入口配置
+
+`configs/default.yaml` 是仓库根目录 `train.py` / `eval.py` / `demo.py` 的默认配置，
+只描述入口默认行为；各算法完整超参数仍在本目录的专用 YAML 中，两层互不覆盖。
+
+```bash
+python train.py --dry-run
+python train.py --set train.args.config=configs/act_push_cube/tuning_train.yaml
+python eval.py --set eval.args.checkpoint=<checkpoint 绝对路径>
+python demo.py --dry-run
+```
+
+`paths` 段的 `${VAR}` 优先读环境变量，未设置时按仓库相对位置推导；
+`--set` 支持点分路径覆盖，写错路径会直接报错而不是静默忽略。
+
+关键可调参数：`train.args.config`（训练配置）、`train.args.device`（cuda|cpu）、
+`eval.args.seeds`（建议保持 3 个）、`eval.args.episodes-per-seed`（>=10）、
+`demo.args.num-clips`（1~10）、`demo.args.max-steps`（1~50）。

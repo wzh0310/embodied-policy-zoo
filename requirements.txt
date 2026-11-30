@@ -1,44 +1,41 @@
-# embodied-policy-zoo 依赖清单
-# 基于 LeRobot v0.7.0（定制版，源码安装）实测环境，Python 3.12 / CUDA 12.4。
-# 安装顺序见下方注释，版本为本仓库验证过的可用组合。
+# embodied-policy-zoo —— lerobot conda 环境依赖清单
+# 依据容器内 /opt/miniconda3/envs/lerobot 实测版本逐项锁定。
+# Python 3.12.16 / CUDA 12.4。本仓基于 LeRobot 0.7.0 源码定制版。
+#
+# 安装顺序（先 PyTorch，再其余依赖）：
+#   pip install --index-url https://download.pytorch.org/whl/cu124 \
+#       torch==2.6.0+cu124 torchvision==0.21.0+cu124
+#   pip install -r requirements.txt
+# 或直接创建同名环境：conda env create -f environment.yml
 
-# ---- 核心：PyTorch（需与宿主机驱动匹配，本环境驱动 550.107.02 / CUDA 12.4）----
-# pip install --index-url https://download.pytorch.org/whl/cu124 \
-#     torch==2.6.0+cu124 torchvision==0.21.0+cu124
+# ---- 核心：PyTorch ----
 torch==2.6.0+cu124
 torchvision==0.21.0+cu124
 
-# ---- LeRobot 0.7.0（本仓库基于源码定制版，PyPI 发行包名相同）----
+# ---- LeRobot 0.7.0 与训练依赖 ----
 lerobot==0.7.0
-
-# ---- 训练 / 策略依赖 ----
 accelerate==1.16.0
 datasets==5.2.0
 draccus==0.11.6
 einops==0.8.2
-huggingface-hub>=0.24
-safetensors>=0.4
+huggingface-hub==2.4.0
+safetensors==0.8.0
 numpy==2.2.6
-PyYAML==6.0.3
+pyyaml==6.0.3
 pillow==13.0.0
+tqdm==4.70.1
+sympy==1.13.1
 
-# ---- 仿真环境依赖（由兄弟仓库 mujoco-studio-lab 提供，评估/录制时需要）----
+# ---- 仿真 / 视频（评估与录制需要）----
 mujoco==4.0.1
 gymnasium==1.4.0
-av==15.1.0                # LeRobot 0.7.0 视频编解码兼容版本
-
-# ---- 可选：绘图 / 视频合成 ----
-# 曲线脚本仅用 Pillow（无需 matplotlib）；短视频合成调用系统 ffmpeg。
-# ffmpeg                    # apt install ffmpeg（系统级，非 pip）
+av==15.1.0
+opencv-python-headless==4.13.0.92
 
 # 说明
-# 1) LeRobot 0.7.0 元数据声明 torch>=2.7，但本仓库在 2.6.0+cu124 下训练/评估/数据加载
-#    全部验证通过；cu124 是与驱动 12.4 匹配的最高官方 wheel。
-# 2) 本仓库的 push_cube 环境来自兄弟仓库 mujoco-studio-lab，需单独克隆并设置
-#    STUDIO_LAB_ROOT（见 README「快速上手」）。
-
-# ---- 强化学习基座（SB3，装在 mujoco 环境，与 lerobot 环境隔离）----
-# pip install "stable-baselines3[extra]" opencv-python tensorboard
-stable-baselines3[extra]==2.9.2
-opencv-python
-tensorboard
+# 1) LeRobot 0.7.0 元数据声明 torch>=2.7，但本仓在 2.6.0+cu124 下训练、评估、
+#    数据加载均已验证通过；cu124 是与驱动匹配的最高官方 wheel。
+# 2) SB3 / PPO 相关依赖属于 mujoco 环境（见兄弟仓 mujoco-studio-lab），
+#    本环境不安装，避免两套强化学习基座版本互相污染。
+# 3) push_cube 环境来自兄弟仓库 mujoco-studio-lab，需设置 STUDIO_LAB_ROOT
+#    指向其绝对路径（默认取同级的 ../mujoco-studio-lab）。

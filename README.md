@@ -125,6 +125,21 @@ embodied-policy-zoo/
 
 ## 4. 环境依赖与快速上手
 
+**一键入口（配置驱动）**：根目录 `requirements.txt` / `environment.yml` 对应 `lerobot`
+环境（Python 3.12 + LeRobot 0.7.0）；默认参数见 `configs/default.yaml` 与
+`configs/README.md`。
+
+```bash
+python train.py --dry-run
+python eval.py --set eval.args.checkpoint=<checkpoint 绝对路径>
+python demo.py --dry-run
+```
+
+`--set` 可覆盖任意点分路径参数，`--config` 可切换整份配置；兄弟仓库路径由
+`STUDIO_LAB_ROOT` 或配置中的 `paths` 段推导，无需硬编码绝对路径。
+以下为原有分步命令：
+
+
 ### 4.1 环境依赖
 
 核心组合（实测可用）：Python 3.12、PyTorch 2.6.0+cu124、LeRobot 0.7.0、
