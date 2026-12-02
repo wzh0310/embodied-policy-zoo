@@ -202,6 +202,8 @@ python scripts/run.py record --checkpoint ../outputs/act_chunk40/checkpoints/004
 克隆到任意机器都无需改配置。`python scripts/run.py --help` 查看全部一键子命令
 （训练/对齐评估/动作 MSE/checkpoint 曲线/数据量消融/绘图）。
 
+> `scripts/run.py plot` 读取兄弟产物目录 `${OUTPUTS_DIR}`（默认 `../outputs`）中的训练日志；全新克隆若尚未训练，可跳过绘图，或先把日志放到该目录后重跑。
+
 ---
 
 ## 5. 实验结果
