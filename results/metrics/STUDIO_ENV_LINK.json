@@ -1,0 +1,48 @@
+{
+  "env_id": "PushCube-v0",
+  "gym_registered": true,
+  "obs_mode": "both",
+  "obs_shapes": {
+    "image": [
+      224,
+      224,
+      3
+    ],
+    "state": [
+      13
+    ]
+  },
+  "action_shape": [
+    4
+  ],
+  "action_low_high": [
+    -0.019999999552965164,
+    1.0
+  ],
+  "smoke_steps": 2,
+  "smoke_rewards": [
+    -0.0657,
+    -0.0646
+  ],
+  "success_signal_present": true,
+  "random_episodes": [
+    {
+      "episode": 1,
+      "reward": -3.4619,
+      "steps": 50,
+      "success": false
+    }
+  ],
+  "renderer_env": {
+    "MUJOCO_GL": "egl",
+    "PYOPENGL_PLATFORM": "egl",
+    "LIBGL_ALWAYS_SOFTWARE": "1",
+    "EGL_PLATFORM": "surfaceless",
+    "TQDM_DISABLE": "1"
+  },
+  "studio_root": "/data/wzh/robot/mujoco-studio-lab",
+  "entry_module": "pushcube_envs:PushCubeEnv",
+  "success_criterion": "cube center to target < 0.03 m",
+  "register_mode": "source-path-injected",
+  "status": "OK"
+}
